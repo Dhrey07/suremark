@@ -1,26 +1,42 @@
 import Link from "next/link";
+import { cx } from "./ui";
+
+/**
+ * Truora mark: an identity "aura" ring broken by a single scan point, enclosing the T stem.
+ * Original geometry. Reads as a verified seal at 16px and as a brand device at 96px.
+ */
+export function TruoraMark({ className = "size-9", inverse = false }: { className?: string; inverse?: boolean }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <rect width="40" height="40" rx="11" fill={inverse ? "#ffffff" : "#0b1736"} />
+      <path d="M31.2 15.4A12 12 0 1 1 24.6 8.9" fill="none" stroke={inverse ? "#0b1736" : "#ffffff"} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="29" cy="11.2" r="2.3" fill="#4fd8f0" />
+      <path d="M14.5 16h11M20 16v11" stroke={inverse ? "#0b1736" : "#ffffff"} strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Wordmark({ inverse = false, className }: { inverse?: boolean; className?: string }) {
+  return <span className={cx("text-[17px] font-semibold tracking-[0.16em]", inverse ? "text-white" : "text-navy-900", className)}>TRUORA</span>;
+}
 
 export function Logo({ href = "/", subtitle, inverse = false }: { href?: string; subtitle?: string; inverse?: boolean }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-brand-600">
-      <span className="flex size-9 items-center justify-center rounded-[11px] bg-[#10261e] text-[#b8f06a] shadow-sm transition group-hover:rotate-[-3deg]" aria-hidden>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M7 6.5 12 4l5 2.5v5.7c0 3-2 5.7-5 6.8-3-1.1-5-3.8-5-6.8V6.5Z" />
-          <path d="m9.4 11.8 1.7 1.7 3.7-4" />
-          <path d="M5 8.5 3.5 10M19 8.5l1.5 1.5" />
-        </svg>
+    <Link href={href} aria-label="Truora home" className="group flex min-w-0 items-center gap-3 rounded-lg">
+      <span className="shrink-0 transition-transform duration-500 group-hover:rotate-[-6deg]">
+        <TruoraMark inverse={inverse} />
       </span>
-      <span className="leading-tight">
-        <span className={`block text-[15px] font-semibold tracking-[-0.02em] ${inverse ? "text-white" : "text-slate-950"}`}>Suremark</span>
-        {subtitle && <span className={`block max-w-40 truncate text-[11px] ${inverse ? "text-white/55" : "text-slate-500"}`}>{subtitle}</span>}
+      <span className="min-w-0 leading-tight">
+        <Wordmark inverse={inverse} className="block" />
+        {subtitle && <span className={cx("block max-w-44 truncate text-[11px] font-medium", inverse ? "text-navy-200" : "text-navy-400")}>{subtitle}</span>}
       </span>
     </Link>
   );
 }
 
-export function PrototypeNotice() {
+export function PrototypeNotice({ inverse = false }: { inverse?: boolean }) {
   return (
-    <p className="text-xs text-slate-500">
+    <p className={cx("text-xs leading-5", inverse ? "text-navy-300" : "text-navy-400")}>
       Pitch prototype. All companies, people, products and registration numbers shown are fictional. This is not an official regulatory service.
     </p>
   );

@@ -7,7 +7,7 @@
 - Database-backed login attempt limiting plus expiring, hashed, single-use password-reset tokens that revoke existing sessions after use.
 - Direct route aliases for public verification, manufacturer dashboard/onboarding, and the requested platform administration paths.
 - Database-backed authentication only: missing or unavailable PostgreSQL disables sign-in instead of substituting mock sessions or static dashboards.
-- Rebuilt Suremark visual identity and shared design foundations: warm cream canvas, botanical trust palette, editorial typography, consistent surfaces, controls, focus states, and reduced-motion support.
+- Rebranded as Truora with a shared design system: deep navy, warm white and muted blue palette with one teal accent, light Inter typography in sentence case with JetBrains Mono for codes, consistent surfaces, controls, focus states, and reduced-motion support.
 - Reworked information architecture with grouped, role-aware manufacturer navigation and clearer user-facing language such as production runs, print jobs, security alerts, and audit trail.
 - Rebuilt the public homepage around one mobile-first verification task, with clearer USSD and confidential-reporting journeys.
 - Redesigned platform and manufacturer dashboard hierarchy around primary outcomes and attention signals instead of uniform statistic grids.

@@ -19,7 +19,8 @@
     "benchmark:cuis": "tsx --conditions=react-server scripts/benchmark-cuis.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run --config vitest.unit.config.mts"
+    "test:unit": "vitest run --config vitest.unit.config.mts",
+    "db:backfill:org-roles": "tsx --conditions=react-server scripts/backfill-org-roles.ts"
   },
   "engines": {
     "node": "22.x"

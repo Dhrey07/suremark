@@ -9,8 +9,8 @@ These accounts exist only after seeding a controlled development database. The a
 - Manufacturer login: `http://localhost:3000/manufacturer/login`
 - Manufacturer dashboard: `http://localhost:3000/manufacturer/dashboard`
 - Manufacturer onboarding: `http://localhost:3000/manufacturer/onboarding`
-- Platform login: `http://localhost:3000/platform/login`
-- Platform dashboard: `http://localhost:3000/platform/dashboard`
+- Platform login: `http://localhost:3000/admin/login`
+- Platform dashboard: `http://localhost:3000/admin`
 
 ## Local demo credentials
 

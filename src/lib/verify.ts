@@ -82,7 +82,7 @@ const MESSAGES: Record<VerifyStatus, { headline: string; message: string }> = {
       "This unit is registered and approved for release. A valid code can still be copied, so also check the packaging, seal and seller.",
   },
   suspicious: {
-    headline: "Possible copied code — use caution",
+    headline: "Possible copied code. Use caution",
     message:
       "This is a real issued code, but its check history does not look like a single genuine pack. It may have been copied onto other packs. Do not use the product if anything looks wrong, and report it.",
   },
@@ -114,7 +114,7 @@ const MESSAGES: Record<VerifyStatus, { headline: string; message: string }> = {
   },
   invalid_code: {
     headline: "Check the code and try again",
-    message: "That code has a typing error. Codes are 16 digits — please re-enter it exactly as printed.",
+    message: "That code has a typing error. Codes are 16 digits. Please re-enter it exactly as printed.",
   },
   rate_limited: {
     headline: "Too many attempts",
@@ -122,7 +122,7 @@ const MESSAGES: Record<VerifyStatus, { headline: string; message: string }> = {
   },
   unavailable: {
     headline: "Verification temporarily unavailable",
-    message: "We cannot check codes right now. This is not a confirmation either way — please try again shortly.",
+    message: "We cannot check codes right now. This is not a confirmation either way. Please try again shortly.",
   },
 };
 
@@ -425,7 +425,7 @@ async function evaluate(
         kind: "unreleased_code_scanned",
         severity: destroyed ? "high" : "medium",
         summary: destroyed
-          ? `A ${d.unit.state.toLowerCase()} label (never sold) was checked by a consumer — possible label leakage from the factory.`
+          ? `A ${d.unit.state.toLowerCase()} label (never sold) was checked by a consumer. This may indicate label leakage from the factory.`
           : `A code still in ${d.unit.state} was checked by a consumer before release.`,
         evidence: { state: d.unit.state, channel: ctx.channel, region },
       });

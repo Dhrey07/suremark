@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductBatchForm } from "@/components/product-batch-form";
+import { SerializationGuide, SerializationSteps } from "@/components/serialization-steps";
 import { Card, Notice, PageHeader } from "@/components/ui";
 import { can } from "@/lib/authz";
 import { lagosToday } from "@/lib/dates";
@@ -19,6 +20,10 @@ export default async function NewProductBatchPage({ params }: { params: Promise<
   const packaging = product.packaging.find((p) => p.active);
   return <>
     <PageHeader eyebrow={<Link href={`/app/products/${id}`}>{product.product.name}</Link>} title="Create production batch" description="The product and packaging are fixed from the catalogue. Confirm the site, dates and physical quantities before creating the permanent batch record." />
-    <Card className="max-w-3xl p-5 sm:p-7">{packaging && myLines.length ? <ProductBatchForm action={createProductBatchAction} product={{ id, name: product.product.name, alias: product.product.alias, manufacturerPrefix: product.manufacturer.alias }} packaging={packaging} lines={myLines.map((line) => ({ id: line.id, label: `${line.factoryName} — ${line.name}` }))} today={lagosToday()} /> : <Notice tone="amber" title="Setup required">This product needs an active packaging version and an assigned production line.</Notice>}</Card>
+    <div className="mb-6"><SerializationSteps current={0} /></div>
+    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <Card className="p-5 sm:p-7">{packaging && myLines.length ? <ProductBatchForm action={createProductBatchAction} product={{ id, name: product.product.name, alias: product.product.alias, manufacturerPrefix: product.manufacturer.alias }} packaging={packaging} lines={myLines.map((line) => ({ id: line.id, label: `${line.factoryName}, ${line.name}` }))} today={lagosToday()} /> : <Notice tone="amber" title="Setup required">This product needs an active packaging version and an assigned production line.</Notice>}</Card>
+    <SerializationGuide />
+    </div>
   </>;
 }

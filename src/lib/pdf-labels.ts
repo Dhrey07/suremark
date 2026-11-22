@@ -87,11 +87,11 @@ function cartonPages(data: ExportData) {
 
 function summaryPage(data: ExportData) {
   let page = "1 1 1 rg 0 0 595 842 re f\n";
-  page += "0.06 0.15 0.12 rg 0 700 595 142 re f\n";
-  page += "1 1 1 rg\n" + text(42, 785, 12, "SUREMARK PRODUCTION RECORD", "F2") + text(42, 746, 25, data.batch.lot, "F2") + text(42, 720, 11, `${data.product.name} · ${data.product.alias}`);
+  page += "0.04 0.09 0.21 rg 0 700 595 142 re f\n";
+  page += "1 1 1 rg\n" + text(42, 785, 12, "TRUORA PRODUCTION RECORD", "F2") + text(42, 746, 25, data.batch.lot, "F2") + text(42, 720, 11, `${data.product.name} · ${data.product.alias}`);
   page += "0.05 0.07 0.06 rg\n";
   const lines = [
-    ["Manufacturer", data.manufacturer.legalName], ["Manufacturer prefix", data.manufacturer.alias], ["Product", data.product.name], ["Product code", data.product.alias], ["CUIS batch identity", data.batch.cuisCredential ? `v${data.batch.cuisVersion} / key ${data.batch.cuisKeyVersion}` : "Legacy"], ["Manufactured", data.batch.manufactureDate], ["Expires", data.batch.expiryDate], ["Factory", data.factory.name], ["Production line", data.line.name], ["Cartons", data.batch.cartonCount ?? 0], ["Units per carton", data.batch.unitsPerCarton ?? 0], ["Loose units", data.batch.looseUnits], ["Total identities", data.units.length], ["Created by", `${data.batch.createdByRole} — ${data.batch.createdByName}`], ["Created", data.batch.createdAt.toISOString()], ["Status", data.batch.status],
+    ["Manufacturer", data.manufacturer.legalName], ["Manufacturer prefix", data.manufacturer.alias], ["Product", data.product.name], ["Product code", data.product.alias], ["CUIS batch identity", data.batch.cuisCredential ? `v${data.batch.cuisVersion} / key ${data.batch.cuisKeyVersion}` : "Legacy"], ["Manufactured", data.batch.manufactureDate], ["Expires", data.batch.expiryDate], ["Factory", data.factory.name], ["Production line", data.line.name], ["Cartons", data.batch.cartonCount ?? 0], ["Units per carton", data.batch.unitsPerCarton ?? 0], ["Loose units", data.batch.looseUnits], ["Total identities", data.units.length], ["Created by", `${data.batch.createdByName} (${data.batch.createdByRole})`], ["Created", data.batch.createdAt.toISOString()], ["Status", data.batch.status],
   ];
   lines.forEach(([label, value], index) => { const y = 660 - index * 34; page += text(44, y, 8, String(label).toUpperCase(), "F2") + text(210, y, 10, value); });
   return [page];

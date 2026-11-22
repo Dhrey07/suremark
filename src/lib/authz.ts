@@ -1,25 +1,9 @@
 import { recordDenial } from "./audit";
 import { forbidden } from "./errors";
+import { PERMISSION_KEYS, type PermissionKey } from "./permissions";
 
-export const PERMISSIONS = [
-  "batch:view",
-  "batch:create",
-  "identity:allocate:request",
-  "identity:allocate:approve",
-  "print_job:execute",
-  "print_job:export",
-  "unit:report_printed",
-  "unit:report_rejected",
-  "batch:reconcile",
-  "batch:release",
-  "recall:initiate",
-  "recall:approve",
-  "catalog:manage",
-  "risk:manage",
-  "audit:read",
-  "team:view",
-] as const;
-export type Permission = (typeof PERMISSIONS)[number];
+export const PERMISSIONS = PERMISSION_KEYS;
+export type Permission = PermissionKey;
 
 export const PLATFORM_PERMISSIONS = ["manufacturers:review", "manufacturers:govern", "products:review", "demo:reset", "regulator:read"] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
@@ -31,12 +15,12 @@ export const ROLES: Record<string, RoleTemplate> = {
   owner: {
     label: "Organization Owner",
     scope: "Organization",
-    permissions: ["batch:view", "batch:create", "identity:allocate:request", "identity:allocate:approve", "print_job:export", "recall:approve", "risk:manage", "audit:read", "team:view", "catalog:manage"],
+    permissions: ["batch:view", "batch:create", "identity:allocate:request", "identity:allocate:approve", "print_job:export", "recall:approve", "risk:manage", "audit:read", "team:view", "catalog:manage", "team:invite", "team:manage", "roles:manage", "org:manage"],
   },
   admin: {
     label: "Organization Admin",
     scope: "Organization",
-    permissions: ["batch:view", "catalog:manage", "team:view"],
+    permissions: ["batch:view", "catalog:manage", "team:view", "team:invite", "team:manage", "roles:manage", "org:manage"],
   },
   factory_manager: {
     label: "Factory Manager",
@@ -84,6 +68,8 @@ export type Membership = {
   manufacturerAlias: string;
   roles: string[];
   grants: Grant[];
+  /** Custom organization role. When present, its permissions replace the legacy role templates. */
+  orgRole?: { id: string; name: string; permissions: Permission[] } | null;
 };
 
 export type Actor = {
@@ -98,9 +84,20 @@ export type Actor = {
 
 export type Scope = { manufacturerId: string; factoryId?: string | null; lineId?: string | null };
 
+/**
+ * Effective permissions. A member's assigned custom role is authoritative; members not yet
+ * mapped to a custom role keep their legacy template permissions. Hierarchy never grants access.
+ */
 export function memberPermissions(m: Membership | null): Set<Permission> {
+  if (m?.orgRole) return new Set(m.orgRole.permissions);
   const set = new Set<Permission>();
   for (const role of m?.roles ?? []) for (const p of ROLES[role]?.permissions ?? []) set.add(p);
+  return set;
+}
+
+export function templatePermissions(roleKeys: string[]): Set<Permission> {
+  const set = new Set<Permission>();
+  for (const role of roleKeys) for (const p of ROLES[role]?.permissions ?? []) set.add(p);
   return set;
 }
 

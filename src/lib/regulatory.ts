@@ -43,7 +43,7 @@ export function validateNafdacRegistration(input: {
     return {
       normalized,
       status: matches ? "simulated_match" : "mismatch",
-      source: "Development registry (simulated — not an authoritative NAFDAC source)",
+      source: "Development registry (simulated, not an authoritative NAFDAC source)",
       verifiedAt: new Date(),
       note: matches
         ? "The fictional development record matches the submitted Fanta test product. Manual or authoritative verification is still required before production use."

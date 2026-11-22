@@ -38,7 +38,7 @@ export function BatchPlanForm({ action, options, lines, today, lotSuggestion }: 
       <Field label="Lot prefix" hint="Each batch receives -01, -02, and so on."><input name="lotPrefix" required defaultValue={lotSuggestion} className={`${inputClass} font-mono uppercase`} /></Field>
       <Field label="Number of batches"><input name="batchCount" type="number" min={1} max={20} required value={batchCount} onChange={(e) => setBatchCount(Number(e.target.value))} className={inputClass} /></Field>
       <Field label="Cartons per batch"><input name="cartonCount" type="number" min={1} max={10000} required value={cartonCount} onChange={(e) => setCartonCount(Number(e.target.value))} className={inputClass} /></Field>
-      <Field label="Units per carton"><input readOnly value={packaging?.unitsPerCarton ?? 0} className={`${inputClass} bg-slate-50`} /></Field>
+      <Field label="Units per carton"><input readOnly value={packaging?.unitsPerCarton ?? 0} className={`${inputClass} bg-navy-50`} /></Field>
       <Field label="Manufacturing date"><input name="manufactureDate" type="date" required defaultValue={today} className={inputClass} /></Field>
       <Field label="Expiry date"><input name="expiryDate" type="date" required defaultValue={`${Number(today.slice(0, 4)) + 1}${today.slice(4)}`} className={inputClass} /></Field>
       <div className="sm:col-span-2"><Field label="Production notes"><textarea name="productionNotes" className={`${inputClass} min-h-20`} defaultValue="Scheduled PET bottling run; standard line clearance and in-process controls apply." /></Field></div>

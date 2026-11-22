@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "truora-local",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "DATABASE_URL=postgres://postgres@127.0.0.1:5433/truora_dev DATABASE_URL_UNPOOLED=postgres://postgres@127.0.0.1:5433/truora_dev DEMO_MODE=true npx next dev -p 3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "truora-supabase",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "env -u DATABASE_URL -u DATABASE_URL_UNPOOLED npx next dev -p 3200"
+      ],
+      "port": 3200
+    }
+  ]
+}

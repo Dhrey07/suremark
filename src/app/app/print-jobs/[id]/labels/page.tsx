@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackLabel } from "@/components/label";
-import { Notice } from "@/components/ui";
+import { buttonClass, Notice } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
 import { getPrintJob } from "@/lib/queries";
@@ -34,16 +34,16 @@ export default async function PrintSheet({ params, searchParams }: { params: Pro
   return (
     <div>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-slate-600">
-          Print sheet · {job.batch.lot} · labels {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, job.job.quantity)} of {job.job.quantity}. QR codes
+        <div className="text-sm text-navy-500">
+          Print sheet · {job.batch.lot} · labels {(page - 1) * PER_PAGE + 1} to {Math.min(page * PER_PAGE, job.job.quantity)} of {job.job.quantity}. QR codes
           link to <span className="font-mono">{base}</span>.
         </div>
         <div className="flex items-center gap-2 text-sm">
-          {page > 1 && <Link href={`?page=${page - 1}`} className="rounded-lg px-3 py-1.5 ring-1 ring-slate-300">← Prev</Link>}
-          <span className="tabular text-slate-600">
+          {page > 1 && <Link href={`?page=${page - 1}`} className={buttonClass("secondary", "sm")}>← Prev</Link>}
+          <span className="tabular text-navy-500">
             Page {page} / {pages}
           </span>
-          {page < pages && <Link href={`?page=${page + 1}`} className="rounded-lg px-3 py-1.5 ring-1 ring-slate-300">Next →</Link>}
+          {page < pages && <Link href={`?page=${page + 1}`} className={buttonClass("secondary", "sm")}>Next →</Link>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">

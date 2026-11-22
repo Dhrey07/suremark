@@ -12,10 +12,10 @@ import { requireActor } from "@/lib/session";
 import { finishPrintJobAction, rejectLabelAction, runLineAction, startPrintJobAction } from "../../actions";
 
 const CELL: Record<string, string> = {
-  RESERVED: "bg-slate-200",
-  PRINTED_PENDING: "bg-sky-500",
+  RESERVED: "bg-navy-200",
+  PRINTED_PENDING: "bg-brand-300",
   QA_PENDING: "bg-violet-500",
-  ACTIVE: "bg-emerald-500",
+  ACTIVE: "bg-brand-600",
   REJECTED: "bg-amber-500",
   VOIDED: "bg-amber-300",
   RECALLED: "bg-red-500",
@@ -40,7 +40,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <PageHeader
-        eyebrow={<Link href="/app/line">Line jobs</Link>}
+        eyebrow={<Link href="/app/line">Printing & reconciliation</Link>}
         title={
           <span className="flex flex-wrap items-center gap-3">
             Print job · <span className="font-mono">{batch.lot}</span>
@@ -68,7 +68,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
               ) : (
                 <ActionForm action={startPrintJobAction} className="space-y-3">
                   <input type="hidden" name="jobId" value={job.id} />
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-navy-700">
                     Starting the job gives you an 8-hour lease. Only the lease holder can retrieve label data and report outcomes.
                   </p>
                   <SubmitButton>Start job</SubmitButton>
@@ -78,7 +78,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
           ) : (
             <>
               <Card>
-                <CardHeader title="1. Print labels" description="Decrypts this job's label data for your station. Every retrieval is audited." />
+                <CardHeader icon="printer" title="1. Print labels" description="Decrypts this job's label data for your station. Every retrieval is audited." />
                 <div className="p-5">
                   <Link href={`/app/print-jobs/${job.id}/labels`} target="_blank" className={buttonClass("secondary")}>
                     Open print sheet ↗
@@ -87,6 +87,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
               </Card>
               <Card>
                 <CardHeader
+                  icon="scan"
                   title="2. Run the line (simulated printer + inline camera)"
                   description="The camera validates every label. Unreadable or invalid labels are rejected and their identities retired."
                 />
@@ -107,7 +108,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
                 </ActionForm>
               </Card>
               <Card>
-                <CardHeader title="3. Report a damaged label" description="For a label torn or spoiled after printing. Its identity is retired permanently." />
+                <CardHeader icon="alert" title="3. Report a damaged label" description="For a label torn or spoiled after printing. Its identity is retired permanently." />
                 <ActionForm action={rejectLabelAction} className="grid gap-4 p-5 sm:grid-cols-[8rem_1fr_auto] sm:items-end" resetOnSuccess>
                   <input type="hidden" name="jobId" value={job.id} />
                   <Field label="Label #">
@@ -120,7 +121,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
                 </ActionForm>
               </Card>
               <Card>
-                <CardHeader title="4. Finish the run" description="Any label not yet reported is returned as unused and its identity is voided." />
+                <CardHeader icon="check" title="4. Finish the run" description="Any label not yet reported is returned as unused and its identity is voided." />
                 <ActionForm action={finishPrintJobAction} className="p-5">
                   <input type="hidden" name="jobId" value={job.id} />
                   <SubmitButton variant="secondary">Finish run</SubmitButton>
@@ -132,20 +133,20 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Label outcomes" />
-            <div className="grid grid-cols-2 gap-px bg-slate-100 sm:grid-cols-3">
+            <CardHeader icon="bars" title="Label outcomes" description="Every label position, colored by lifecycle state" />
+            <div className="grid grid-cols-2 gap-px bg-navy-100 sm:grid-cols-3">
               {UNIT_STATES.filter((s) => d.counts[s.key]).map((s) => (
                 <div key={s.key} className="bg-white px-5 py-3">
                   <div className="flex items-center gap-2">
                     <span className={cx("size-2.5 rounded-sm", CELL[s.key])} aria-hidden />
-                    <span className="text-sm font-medium text-slate-700">{s.label}</span>
+                    <span className="text-sm font-medium text-navy-700">{s.label}</span>
                   </div>
-                  <div className="tabular mt-1 text-xl font-semibold text-slate-900">{d.counts[s.key].toLocaleString()}</div>
+                  <div className="tabular mt-1 text-xl font-semibold text-navy-900">{d.counts[s.key].toLocaleString()}</div>
                 </div>
               ))}
             </div>
             {d.units.length <= 2500 && (
-              <div className="border-t border-slate-100 p-5">
+              <div className="border-t border-navy-100 p-5">
                 <div className="flex flex-wrap gap-[3px]" aria-label="Label states by position">
                   {d.units.map((u) => (
                     <span key={u.labelIndex} title={`#${u.labelIndex} · ${u.state}`} className={cx("size-2.5 rounded-[2px]", CELL[u.state])} />
@@ -156,12 +157,12 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
           </Card>
           {d.events.length > 0 && (
             <Card>
-              <CardHeader title="Production events" description="Idempotent, append-only" />
+              <CardHeader icon="activity" title="Production events" description="Idempotent, append-only" />
               <Table head={["Outcome", "Reason", "Labels"]}>
                 {d.events.map((e, i) => (
                   <tr key={i}>
                     <Td className="capitalize">{e.type}</Td>
-                    <Td className="text-slate-600">{e.reason ?? "—"}</Td>
+                    <Td className="text-navy-500">{e.reason ?? "Not given"}</Td>
                     <Td className="tabular">{e.n.toLocaleString()}</Td>
                   </tr>
                 ))}

@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { schema, type DbOrTx } from "@/db";
-import type { Actor, Grant, Membership } from "./authz";
+import type { Actor, Grant, Membership, Permission } from "./authz";
+import { isPermissionKey } from "./permissions";
 
 /** Builds the actor from current database state on every request, so revocations apply immediately. */
 export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId: string | null): Promise<Actor | null> {
@@ -24,6 +25,7 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
         manufacturerAlias: schema.manufacturers.alias,
         kybStatus: schema.manufacturers.kybStatus,
         operationalStatus: schema.manufacturers.operationalStatus,
+        orgRoleId: schema.organizationMemberships.orgRoleId,
       })
       .from(schema.organizationMemberships)
       .innerJoin(schema.manufacturers, eq(schema.manufacturers.id, schema.organizationMemberships.manufacturerId))
@@ -31,12 +33,13 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
     const active = rows.find((r) => r.manufacturerId === activeManufacturerId) ?? rows[0];
     // A tenant that has not passed onboarding review grants no operational access.
     if (active && active.kybStatus === "approved" && active.operationalStatus === "active") {
-      const [roles, grants] = await Promise.all([
+      const [roles, grants, orgRole] = await Promise.all([
         db.select({ roleKey: schema.membershipRoles.roleKey }).from(schema.membershipRoles).where(eq(schema.membershipRoles.membershipId, active.id)),
         db
           .select({ type: schema.resourceGrants.resourceType, id: schema.resourceGrants.resourceId })
           .from(schema.resourceGrants)
           .where(eq(schema.resourceGrants.membershipId, active.id)),
+        active.orgRoleId ? loadOrgRole(db, active.orgRoleId, active.manufacturerId) : Promise.resolve(null),
       ]);
       membership = {
         id: active.id,
@@ -45,6 +48,7 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
         manufacturerAlias: active.manufacturerAlias,
         roles: roles.map((r) => r.roleKey),
         grants: grants as Grant[],
+        orgRole,
       };
     }
   }
@@ -58,4 +62,16 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
     platformRoles,
     membership,
   };
+}
+
+/** Loads an assigned custom role. An archived role grants nothing. */
+async function loadOrgRole(db: DbOrTx, roleId: string, manufacturerId: string): Promise<Membership["orgRole"]> {
+  const [role] = await db
+    .select({ id: schema.orgRoles.id, name: schema.orgRoles.name, status: schema.orgRoles.status })
+    .from(schema.orgRoles)
+    .where(and(eq(schema.orgRoles.id, roleId), eq(schema.orgRoles.manufacturerId, manufacturerId)));
+  if (!role) return { id: roleId, name: "Unknown role", permissions: [] };
+  if (role.status !== "active") return { id: role.id, name: role.name, permissions: [] };
+  const perms = await db.select({ key: schema.orgRolePermissions.permissionKey }).from(schema.orgRolePermissions).where(eq(schema.orgRolePermissions.roleId, roleId));
+  return { id: role.id, name: role.name, permissions: perms.map((p) => p.key).filter(isPermissionKey) as Permission[] };
 }

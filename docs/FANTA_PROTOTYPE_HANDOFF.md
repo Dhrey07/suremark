@@ -6,7 +6,7 @@ This scenario is stored in the connected Supabase PostgreSQL database. It is not
 
 - Public verification: <http://localhost:3000/>
 - Manufacturer sign-in: <http://localhost:3000/manufacturer/login>
-- Platform administration: <http://localhost:3000/platform/login>
+- Platform administration: <http://localhost:3000/admin/login>
 - Product catalogue (after sign-in): <http://localhost:3000/app/products>
 - Fanta product workspace: <http://localhost:3000/app/products/b4e063f5-cd47-4983-8003-9b00e3362c5d>
 - Create a Fanta batch: <http://localhost:3000/app/products/b4e063f5-cd47-4983-8003-9b00e3362c5d/batches/new>
@@ -39,15 +39,15 @@ These credentials are for the local prototype only. Change or remove them before
 - Packaging version: `1`
 - Packaging: `24 bottles per carton`, `50 cartons per pallet`
 - Regulatory record: `SIM-NAFDAC-FANTA-001`
-- Regulatory outcome: `simulated_match` — explicitly development-only and not an authoritative NAFDAC result
+- Regulatory outcome: `simulated_match` (explicitly development-only and not an authoritative NAFDAC result)
 - Batch group: `ece07ed7-6811-4713-863a-4c2d130d93d4`
-- Batch 1: `FANTA-261025-RUN-01` — 10 cartons, 240 units, released
-- Batch 2: `FANTA-261025-RUN-02` — 10 cartons, 240 units, released
+- Batch 1: `FANTA-261025-RUN-01`: 10 cartons, 240 units, released
+- Batch 2: `FANTA-261025-RUN-02`: 10 cartons, 240 units, released
 - Total: 20 unique carton identities and 480 unique active unit identities
 - Example carton: `VRF-FT01-B1-C001`
 - Example valid unit code: `5795 1829 1915 3101`
 - Example QR payload: `AQEAAAABAAAAAgAAAAGwJvf36qtMFuMmCKCANBd5s3wN-QtL_4DRUFvandNfLe-R1eH_NcD7BrI8cJ6wznIqd9_L2-2SbJBqgkFUGBQAMo96f3RuFa3K9liH5ofSCQ`
-- Public result: `Identity issued — no known alerts`
+- Public result: `Identity issued, no known alerts`
 
 ## Validation evidence
 

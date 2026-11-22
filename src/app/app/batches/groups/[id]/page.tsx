@@ -23,7 +23,7 @@ export default async function BatchGroupPage({ params }: { params: Promise<{ id:
     <>
       <PageHeader eyebrow={<Link href="/app/batches">Production runs</Link>} title="Multi-batch production plan" description={`${first.product.brand} ${first.product.variant || first.product.name} · ${first.factory.name} · ${first.line.name}`} />
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        {[['Batches', group.rows.length], ['Planned cartons', totalCartons], ['Carton identities', createdCartons], ['Unit identities', issued || `0 / ${totalPlanned}`]].map(([label, value]) => <Card key={String(label)} className="p-4"><div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div><div className="mt-1 text-2xl font-bold tabular text-slate-950">{typeof value === 'number' ? value.toLocaleString() : value}</div></Card>)}
+        {[['Batches', group.rows.length], ['Planned cartons', totalCartons], ['Carton identities', createdCartons], ['Unit identities', issued || `0 / ${totalPlanned}`]].map(([label, value]) => <Card key={String(label)} className="p-4"><div className="text-xs font-medium uppercase tracking-wide text-navy-400">{label}</div><div className="mt-1 text-2xl font-bold tabular text-navy-950">{typeof value === 'number' ? value.toLocaleString() : value}</div></Card>)}
       </div>
       <Notice tone="blue" title="Controlled issuance">
         Carton and unit identities are generated only after an independent factory manager approves each request. Carton codes are distinct from consumer unit codes.
@@ -32,8 +32,8 @@ export default async function BatchGroupPage({ params }: { params: Promise<{ id:
         {group.rows.map(({ batch, product }) => (
           <Card key={batch.id}>
             <CardHeader title={<span className="flex flex-wrap items-center gap-3"><Link href={`/app/batches/${batch.id}`} className="font-mono text-brand-700">{batch.lot}</Link><BatchStatus status={batch.status} /></span>} description={`${batch.cartonCount ?? 0} cartons × ${batch.unitsPerCarton ?? 0} units = ${batch.plannedQuantity.toLocaleString()} units`} />
-            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 p-5">
-              <div className="text-sm text-slate-600"><span className="font-medium text-slate-900">{product.alias}</span> · {group.cartonCounts[batch.id] ?? 0} carton identities · {group.unitCounts[batch.id] ?? 0} unit identities</div>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-navy-100 p-5">
+              <div className="text-sm text-navy-500"><span className="font-medium text-navy-900">{product.alias}</span> · {group.cartonCounts[batch.id] ?? 0} carton identities · {group.unitCounts[batch.id] ?? 0} unit identities</div>
               {batch.status === "draft" && can(actor, "identity:allocate:request", batch) ? (
                 <ActionForm action={requestAllocationAction} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="batchId" value={batch.id} />

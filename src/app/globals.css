@@ -1,49 +1,236 @@
 @import "tailwindcss";
 
+/*
+ * Truora design tokens.
+ * One palette, one type system and one motion vocabulary shared by the public site,
+ * the consumer verification flow and the authenticated workspaces.
+ */
 @theme {
-  --color-brand-50: #eef8f3;
-  --color-brand-100: #d8efe4;
-  --color-brand-500: #17865f;
-  --color-brand-600: #0f7250;
-  --color-brand-700: #0b5b41;
-  --color-brand-800: #094633;
-  --color-ink: #171a18;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Muted blue: interactive and informational elements */
+  --color-brand-50: #eff2f8;
+  --color-brand-100: #dfe5f1;
+  --color-brand-200: #c2cde4;
+  --color-brand-300: #98aacf;
+  --color-brand-400: #6d85b8;
+  --color-brand-500: #4d68a3;
+  --color-brand-600: #3b5592;
+  --color-brand-700: #2f4679;
+  --color-brand-800: #273a63;
+  --color-brand-900: #1f2f50;
+
+  /* Deep navy: brand elements and headings */
+  --color-navy-50: #f3f4f7;
+  --color-navy-100: #e4e7ee;
+  --color-navy-200: #c9cfdc;
+  --color-navy-300: #9aa3b8;
+  --color-navy-400: #6c7690;
+  --color-navy-500: #4c5672;
+  --color-navy-600: #343e5c;
+  --color-navy-700: #243050;
+  --color-navy-800: #182444;
+  --color-navy-900: #0f1b3a;
+  --color-navy-950: #08112a;
+
+  /* Controlled accent (teal): status, emphasis and the occasional highlight */
+  --color-signal-200: #c9ece6;
+  --color-signal-300: #8fd3c8;
+  --color-signal-400: #4fb5a6;
+  --color-signal-500: #23978a;
+  --color-signal-600: #167a70;
+
+  /* Neutrals and surfaces: warm whites, charcoal text, quiet borders */
+  --color-ink: #1c2230;
+  --color-ink-soft: #4a5265;
+  --color-paper: #f7f6f2;
+  --color-mist: #fbfaf7;
+  --color-sand: #efece5;
+  --color-sand-deep: #e6e2d8;
+  --color-line: #e5e2da;
+  --color-line-strong: #d3cfc4;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --shadow-card: 0 1px 1px rgba(15, 27, 58, 0.03);
+  --shadow-raised: 0 8px 24px -14px rgba(15, 27, 58, 0.16), 0 1px 2px rgba(15, 27, 58, 0.04);
+  --shadow-float: 0 24px 56px -28px rgba(15, 27, 58, 0.28), 0 4px 12px -6px rgba(15, 27, 58, 0.08);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-up: fade-up 0.7s var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 0.5s ease both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-scan: scan 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-pulse-ring: pulse-ring 2.2s var(--ease-out-soft) infinite;
+  --animate-draw: draw 0.9s var(--ease-out-soft) 0.15s both;
+  --animate-pop: pop 0.55s var(--ease-out-soft) both;
+  --animate-dash: dash 1.6s linear infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -10px, 0); }
+  }
+  @keyframes scan {
+    0% { transform: translateY(-10%); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(110%); opacity: 0; }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.85); opacity: 0.55; }
+    100% { transform: scale(1.65); opacity: 0; }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: var(--draw-length, 48); }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.06); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  @keyframes dash {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss03";
+    letter-spacing: -0.003em;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-navy-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 3px;
+  }
+
+  /* Native form controls inherit the brand accent. */
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--color-brand-600);
+  }
 }
 
-body {
-  background: #f7f5ef;
-  color: var(--color-ink);
-  letter-spacing: -0.005em;
-}
-
-::selection { background: #d8efe4; color: #094633; }
-
-:focus-visible { outline-offset: 3px; }
-
+/* Subtle engineering grid used behind technical visuals. */
 .brand-grid {
   background-image:
-    linear-gradient(rgba(23, 134, 95, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 134, 95, 0.07) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(rgba(36, 72, 224, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(36, 72, 224, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.brand-grid-dark {
+  background-image:
+    linear-gradient(rgba(139, 233, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 233, 248, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Logistics journey (hero). Slow, deliberate motion that explains the product. */
+.journey-route {
+  stroke-dashoffset: 1;
+  animation: journey-draw 3.2s var(--ease-out-soft) 0.3s forwards;
+}
+@keyframes journey-draw {
+  to { stroke-dashoffset: 0; }
+}
+.journey-pulse {
+  opacity: 0;
+  animation-name: journey-pulse;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+@keyframes journey-pulse {
+  0% { opacity: 0.7; transform: scale(0.7); }
+  7% { opacity: 0; transform: scale(2.6); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+.journey-tag {
+  opacity: 0;
+  animation-name: journey-tag;
+  animation-timing-function: ease;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+@keyframes journey-tag {
+  0% { opacity: 0; transform: translateY(4px); }
+  3% { opacity: 1; transform: none; }
+  21% { opacity: 1; transform: none; }
+  25% { opacity: 0; transform: translateY(-2px); }
+  100% { opacity: 0; }
+}
+
+/* Reveal-on-scroll. The class is added by <Reveal>; content is visible without JS. */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 0.8s var(--ease-out-soft), transform 0.8s var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-navy-50) 0%, var(--color-navy-100) 50%, var(--color-navy-50) 100%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
+  .reveal { opacity: 1; transform: none; }
+  .journey-tag { opacity: 1 !important; animation: none !important; }
+  .journey-route { stroke-dashoffset: 0 !important; animation: none !important; }
 }
 
 @media print {

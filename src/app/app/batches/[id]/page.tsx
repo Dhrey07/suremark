@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
 import { BatchStatus, UNIT_STATES } from "@/components/status";
-import { ButtonLink, Card, CardHeader, cx, Field, inputClass, Notice, PageHeader } from "@/components/ui";
+import { Icon, type IconName } from "@/components/icons";
+import { buttonClass, ButtonLink, Card, CardHeader, cx, Field, inputClass, Notice, PageHeader, Tabs } from "@/components/ui";
 import { can, type Actor } from "@/lib/authz";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
@@ -26,7 +27,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const ACTION_LABELS: Record<string, string> = {
   "batch.create": "Batch drafted",
   "identity.allocation.request": "Identities requested",
-  "identity.allocation.approve": "Allocation approved — identities issued",
+  "identity.allocation.approve": "Allocation approved and identities issued",
   "identity.allocation.reject": "Allocation rejected",
   "identity:allocate:approve": "Approval refused",
   "print_job.lease": "Print job started",
@@ -58,19 +59,89 @@ function Steps({ status, counts }: { status: string; counts: Record<string, numb
   const order = ["draft", "allocation_pending", "allocated", "reconciled", "released"];
   const idx = status === "recalled" ? 4 : order.indexOf(status);
   const printed = (counts.PRINTED_PENDING ?? 0) + (counts.QA_PENDING ?? 0) + (counts.ACTIVE ?? 0) + (counts.RECALLED ?? 0) > 0;
-  const steps = [
-    { label: "Draft", done: idx >= 1 },
-    { label: "Identities issued", done: idx >= 2 },
-    { label: "Printed & verified", done: idx >= 3 || (idx === 2 && printed) },
-    { label: "Reconciled", done: idx >= 3 },
-    { label: status === "recalled" ? "Recalled" : "QA released", done: idx >= 4 },
+  const steps: { label: string; done: boolean; icon: IconName }[] = [
+    { label: "Draft", done: idx >= 1, icon: "audit" },
+    { label: "Identities issued", done: idx >= 2, icon: "qr" },
+    { label: "Printed & verified", done: idx >= 3 || (idx === 2 && printed), icon: "printer" },
+    { label: "Reconciled", done: idx >= 3, icon: "approvals" },
+    { label: status === "recalled" ? "Recalled" : "QA released", done: idx >= 4, icon: status === "recalled" ? "recall" : "shield" },
+  ];
+  const current = steps.findIndex((st) => !st.done);
+  return (
+    <ol className="grid grid-cols-5" aria-label="Batch lifecycle">
+      {steps.map((st, i) => {
+        const recalled = status === "recalled" && i === 4;
+        const active = i === current;
+        return (
+          <li key={st.label} className="relative flex min-w-0 flex-col items-center text-center" aria-current={active ? "step" : undefined}>
+            {i > 0 && <span className={cx("absolute right-1/2 top-[1.1rem] h-0.5 w-full -translate-y-1/2", st.done || active ? "bg-brand-500" : "bg-navy-100")} aria-hidden />}
+            <span
+              className={cx(
+                "relative z-10 flex size-9 items-center justify-center rounded-full ring-4 ring-white transition",
+                recalled ? "bg-red-600 text-white" : st.done ? "bg-brand-600 text-white" : active ? "bg-navy-900 text-signal-300 shadow-raised" : "bg-navy-50 text-navy-300 outline outline-1 outline-line",
+              )}
+            >
+              {st.done && !recalled ? <Icon name="check" className="size-4" strokeWidth={2.6} /> : <Icon name={st.icon} className="size-4" />}
+              {active && <span className="absolute inset-0 rounded-full bg-navy-900/30 animate-pulse-ring" aria-hidden />}
+            </span>
+            <span className={cx("mt-2 max-w-full truncate px-1 text-xs", st.done || active ? "font-semibold text-navy-900" : "text-navy-400")}>{st.label}</span>
+            <span className="sr-only">{st.done ? "complete" : active ? "current step" : "pending"}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Product family → batch → cartons → units, from the persisted batch record. */
+function Hierarchy({ d, total }: { d: Detail; total: number }) {
+  const nodes: { label: string; value: string; sub: string; icon: IconName; strong?: boolean }[] = [
+    { label: "Product", value: d.product.alias, sub: d.product.name, icon: "product" },
+    { label: "Batch", value: d.batch.lot, sub: `${d.factory.name} · ${d.line.name}`, icon: "layers", strong: true },
+    { label: "Cartons", value: (d.cartons.length || d.batch.cartonCount || 0).toLocaleString(), sub: d.batch.unitsPerCarton ? `${d.batch.unitsPerCarton} units each` : "No carton plan", icon: "layersStack" },
+    { label: "Unit identities", value: total.toLocaleString(), sub: `of ${d.batch.plannedQuantity.toLocaleString()} planned`, icon: "qr" },
   ];
   return (
-    <ol className="grid grid-cols-5 gap-2">
-      {steps.map((s, i) => (
-        <li key={s.label} className="min-w-0">
-          <div className={cx("h-1.5 rounded-full", s.done ? (status === "recalled" && i === 4 ? "bg-red-500" : "bg-brand-600") : "bg-slate-200")} />
-          <div className={cx("mt-1.5 truncate text-xs", s.done ? "font-medium text-slate-800" : "text-slate-500")}>{s.label}</div>
+    <div className="grid gap-3 sm:grid-cols-4">
+      {nodes.map((n, i) => (
+        <div key={n.label} className="relative">
+          <div className={cx("h-full rounded-xl border p-4 transition", n.strong ? "border-navy-900 bg-navy-900 text-white shadow-raised" : "border-line bg-white")}>
+            <div className="flex items-center gap-2">
+              <Icon name={n.icon} className={cx("size-4", n.strong ? "text-signal-300" : "text-brand-600")} />
+              <span className={cx("text-[11px] font-semibold", n.strong ? "text-navy-200" : "text-navy-400")}>{n.label}</span>
+            </div>
+            <div className={cx("mt-2 truncate font-mono text-[15px] font-semibold", n.strong ? "text-white" : "text-navy-900")}>{n.value}</div>
+            <div className={cx("mt-0.5 truncate text-xs", n.strong ? "text-navy-200" : "text-navy-400")}>{n.sub}</div>
+          </div>
+          {i < nodes.length - 1 && (
+            <span className="absolute -right-3 top-1/2 z-10 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full bg-white text-navy-300 ring-1 ring-line sm:flex" aria-hidden>
+              <Icon name="chevronRight" className="size-3.5" />
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Timeline({ d, detailed = false }: { d: Detail; detailed?: boolean }) {
+  if (!d.activity.length) return <div className="px-5 py-6 text-sm text-navy-400">No activity recorded yet.</div>;
+  return (
+    <ol className="relative px-5 py-4 sm:px-6">
+      <span className="absolute bottom-6 left-[1.85rem] top-6 w-px bg-line sm:left-[2.1rem]" aria-hidden />
+      {d.activity.map((e) => (
+        <li key={e.seq} className="relative flex gap-4 py-2.5">
+          <span className={cx("relative z-10 mt-1 flex size-3 shrink-0 rounded-full ring-4 ring-white", e.decision === "deny" ? "bg-red-500" : "bg-brand-500")} aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className={cx("text-sm font-medium", e.decision === "deny" ? "text-red-700" : "text-navy-900")}>{ACTION_LABELS[e.action] ?? e.action}</span>
+              <span className="tabular shrink-0 text-xs text-navy-400">{formatDateTime(e.occurredAt)}</span>
+            </div>
+            <div className="mt-0.5 text-xs text-navy-400">
+              {e.actorId ? (detailed ? `${d.userName[e.actorId]} (${d.userTitle[e.actorId] ?? "User"})` : d.userName[e.actorId]) : "System"}
+              {describe(e.detail) && ` · ${describe(e.detail)}`}
+            </div>
+          </div>
         </li>
       ))}
     </ol>
@@ -81,7 +152,7 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
   const { batch } = d;
   const pending = d.approvals.find((a) => a.status === "pending" && a.action === "identity_allocation");
   const openRecall = d.recalls.find((r) => r.status === "pending_approval");
-  const name = (id: string | null | undefined) => (id ? d.userName[id] ?? "Unknown" : "—");
+  const name = (id: string | null | undefined) => (id ? d.userName[id] ?? "Unknown" : "Not recorded");
 
   if (batch.status === "draft") {
     if (!can(actor, "identity:allocate:request", batch)) return <Notice>Waiting for a production manager to request unit identities.</Notice>;
@@ -103,7 +174,7 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
   if (batch.status === "allocation_pending" && pending) {
     const quantity = Number(pending.payload.quantity);
     const head = (
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-navy-700">
         <span className="font-medium">{name(pending.requesterId)}</span> requested <span className="font-semibold">{quantity.toLocaleString()}</span>{" "}
         identities on {formatDateTime(pending.createdAt)}.{pending.requestReason ? ` “${pending.requestReason}”` : ""}
       </p>
@@ -126,10 +197,10 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
             <input name="reason" className={inputClass} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <button name="decision" value="approve" className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
+            <button name="decision" value="approve" className={buttonClass("accent")}>
               Approve and issue identities
             </button>
-            <button name="decision" value="reject" className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">
+            <button name="decision" value="reject" className={buttonClass("secondary")}>
               Reject
             </button>
           </div>
@@ -155,7 +226,7 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
     return (
       <ActionForm action={reconcileAction} className="space-y-3">
         <input type="hidden" name="batchId" value={batch.id} />
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-navy-700">
           The line reported <span className="font-semibold">{printed.toLocaleString()}</span> good labels. Enter the physical count of finished units.
           If it does not match, no unit is activated.
         </p>
@@ -179,14 +250,14 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
     return (
       <ActionForm action={releaseAction} className="space-y-3">
         <input type="hidden" name="batchId" value={batch.id} />
-        <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input type="checkbox" name="samplesInspected" required className="mt-0.5 size-4 rounded border-slate-300" />
+        <label className="flex items-start gap-2 text-sm text-navy-700">
+          <input type="checkbox" name="samplesInspected" required className="mt-0.5 size-4 rounded border-navy-200" />
           Physical samples inspected and label data checked against the batch record.
         </label>
         <Field label="QA release note">
           <input name="note" required className={inputClass} placeholder="e.g. Retained samples conform; COA attached" />
         </Field>
-        <SubmitButton>Release batch — activate {(d.counts.QA_PENDING ?? 0).toLocaleString()} units</SubmitButton>
+        <SubmitButton>Release batch and activate {(d.counts.QA_PENDING ?? 0).toLocaleString()} units</SubmitButton>
       </ActionForm>
     );
   }
@@ -199,7 +270,7 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
       return (
         <div className="space-y-3">
           <Notice tone="red" title="Recall proposed">
-            {openRecall.reason} — proposed by {name(openRecall.initiatedBy)}. Consumer advice: “{openRecall.consumerAdvice}”
+            {openRecall.reason}. Proposed by {name(openRecall.initiatedBy)}. Consumer advice: “{openRecall.consumerAdvice}”
           </Notice>
           <ActionForm action={decideRecallAction} className="space-y-3">
             <input type="hidden" name="recallId" value={openRecall.id} />
@@ -207,10 +278,10 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
               <input name="reason" className={inputClass} />
             </Field>
             <div className="flex flex-wrap gap-2">
-              <button name="decision" value="approve" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+              <button name="decision" value="approve" className={buttonClass("danger")}>
                 Approve recall
               </button>
-              <button name="decision" value="reject" className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300">
+              <button name="decision" value="reject" className={buttonClass("secondary")}>
                 Reject
               </button>
             </div>
@@ -263,7 +334,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
   const unitPage = tab === "units" ? await getBatchUnits(actor, id, { cartonId, loose: sp.loose === "1", page, pageSize: 24 }) : null;
   const allCodes = tab === "print" && total <= 1000 ? await getBatchUnits(actor, id, { pageSize: 1000 }) : null;
   const baseUrl = tab === "print" ? await publicBaseUrl() : "";
-  const createdBy = `${batch.createdByRole} — ${batch.createdByName}`;
+  const createdBy = `${batch.createdByName} (${batch.createdByRole})`;
   const batchSummary = [
     `Manufacturer: ${d.manufacturer.legalName}`, `Manufacturer Prefix: ${d.manufacturer.alias}`, `Product: ${product.name}`, `Product Code: ${product.alias}`, `Batch: ${batch.lot}`,
     `Cartons: ${batch.cartonCount ?? 0}`, `Units per Carton: ${batch.unitsPerCarton ?? 0}`, `Loose Units: ${batch.looseUnits}`, `Total Units: ${batch.plannedQuantity}`,
@@ -284,53 +355,55 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         description={`${product.name} ${product.variant || product.strength} · ${d.factory.name}, ${d.line.name} · created ${formatDateTime(batch.createdAt)}`}
         action={batch.status === "allocated" && d.job && can(actor, "print_job:execute", batch) ? <ButtonLink href={`/app/print-jobs/${d.job.id}`}>Continue printing</ButtonLink> : <ButtonLink href={`/app/products/${product.id}`} variant="secondary">View product</ButtonLink>}
       />
-      <Card className="mb-6 px-5 py-4">
+      <Card className="mb-6 px-4 py-5 sm:px-6">
         <Steps status={batch.status} counts={d.counts} />
       </Card>
-      <nav className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#e6e2d8] bg-white p-1.5" aria-label="Batch workspace">
-        {tabs.map((item) => <Link key={item.key} href={`?tab=${item.key}`} className={cx("whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold", tab === item.key ? "bg-[#10261e] text-white" : "text-slate-600 hover:bg-slate-50")}>{item.label}</Link>)}
-      </nav>
+      <div className="mb-6">
+        <Hierarchy d={d} total={total} />
+      </div>
+      <Tabs label="Batch workspace" active={tab} items={tabs.map((item) => ({ key: item.key, label: item.label, href: `?tab=${item.key}` }))} />
       {tab === "overview" && <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Next step" />
+            <CardHeader icon="arrowRight" title="Next step" description="What this batch needs to move forward" />
             <div className="p-5">
               <ActionPanel actor={actor} d={d} />
             </div>
           </Card>
           {batch.cartonCount && (
             <Card>
-              <CardHeader title="Carton hierarchy" description={`${batch.cartonCount} distinct carton identities · ${batch.unitsPerCarton} units expected in each carton`} />
+              <CardHeader icon="layersStack" title="Carton hierarchy" description={`${batch.cartonCount} distinct carton identities · ${batch.unitsPerCarton} units expected in each carton`} />
               {d.cartons.length ? (
-                <div className="grid gap-px bg-slate-100 sm:grid-cols-2">
+                <div className="grid gap-px bg-navy-100 sm:grid-cols-2">
                   {d.cartons.map((carton) => (
                     <div key={carton.id} className="bg-white px-5 py-3 text-sm">
-                      <div className="flex items-center justify-between gap-3"><span className="font-mono font-semibold text-slate-900">{carton.code}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize text-slate-600">{carton.status}</span></div>
-                      <div className="mt-1 text-xs text-slate-500">Carton {carton.cartonIndex} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
+                      <div className="flex items-center justify-between gap-3"><span className="font-mono font-semibold text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs capitalize text-navy-600 ring-1 ring-inset ring-line">{carton.status}</span></div>
+                      <div className="mt-1 text-xs text-navy-400">Carton {carton.cartonIndex} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
                     </div>
                   ))}
                 </div>
-              ) : <div className="px-5 py-4 text-sm text-slate-500">Carton identities will be generated together with the approved unit identities.</div>}
+              ) : <div className="px-5 py-4 text-sm text-navy-400">Carton identities will be generated together with the approved unit identities.</div>}
             </Card>
           )}
           <Card>
             <CardHeader
+              icon="qr"
               title="Unit identities"
               description={total ? `${total.toLocaleString()} issued · every identity is unique and never reused` : "No identities issued yet"}
             />
             {total > 0 && (
-              <div className="grid grid-cols-2 gap-px bg-slate-100 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-px bg-navy-100 sm:grid-cols-3">
                 {UNIT_STATES.filter((s) => d.counts[s.key]).map((s) => (
                   <div key={s.key} className="bg-white px-5 py-3">
-                    <div className="tabular text-xl font-semibold text-slate-900">{d.counts[s.key].toLocaleString()}</div>
-                    <div className="text-sm font-medium text-slate-700">{s.label}</div>
-                    <div className="text-xs text-slate-500">{s.description}</div>
+                    <div className="tabular text-xl font-semibold text-navy-900">{d.counts[s.key].toLocaleString()}</div>
+                    <div className="text-sm font-medium text-navy-700">{s.label}</div>
+                    <div className="text-xs text-navy-400">{s.description}</div>
                   </div>
                 ))}
               </div>
             )}
             {d.reconciliation && (
-              <div className="border-t border-slate-100 px-5 py-3 text-sm text-slate-700">
+              <div className="border-t border-navy-100 px-5 py-3 text-sm text-navy-700">
                 Reconciled by {d.userName[d.reconciliation.performedBy]} on {formatDateTime(d.reconciliation.createdAt)}:{" "}
                 <span className="tabular font-medium">
                   {d.reconciliation.issued} issued = {d.reconciliation.printed} printed + {d.reconciliation.rejected} rejected + {d.reconciliation.voided}{" "}
@@ -343,11 +416,11 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Batch record" />
-            <dl className="divide-y divide-slate-100 text-sm">
+            <CardHeader icon="audit" title="Batch record" />
+            <dl className="divide-y divide-navy-100 text-sm">
               {[
-                ["Product", `${product.alias} — ${product.name} ${product.strength}`],
-                ["Registration no.", product.nafdacRegNo ?? "—"],
+                ["Product", `${product.alias}: ${product.name} ${product.strength}`],
+                ["Registration no.", product.nafdacRegNo ?? "Not recorded"],
                 ["Manufactured", formatDate(batch.manufactureDate)],
                 ["Expires", formatDate(batch.expiryDate)],
                 ["Planned quantity", batch.plannedQuantity.toLocaleString()],
@@ -359,68 +432,53 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
                 ["Organization", d.manufacturer.legalName],
                 ["Last modified by", batch.lastModifiedBy ? d.userName[batch.lastModifiedBy] : batch.createdByName],
                 ["Last modified", formatDateTime(batch.updatedAt)],
-                ["Released by", batch.releasedBy ? `${d.userName[batch.releasedBy]} · ${formatDateTime(batch.releasedAt)}` : "—"],
+                ["Released by", batch.releasedBy ? `${d.userName[batch.releasedBy]} · ${formatDateTime(batch.releasedAt)}` : "Not released"],
                 ["Batch identity", batch.cuisCredential ? "Registered" : "Pending registration"],
-                ["Manifest hash", d.job && d.job.manifestHash.some((b) => b) ? `${d.job.manifestHash.toString("hex").slice(0, 24)}…` : "—"],
+                ["Manifest hash", d.job && d.job.manifestHash.some((b) => b) ? `${d.job.manifestHash.toString("hex").slice(0, 24)}…` : "Not available"],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-slate-500">{k}</dt>
-                  <dd className="text-right font-medium text-slate-900">{v}</dd>
+                  <dt className="text-navy-400">{k}</dt>
+                  <dd className="text-right font-medium text-navy-900">{v}</dd>
                 </div>
               ))}
             </dl>
           </Card>
           <Card>
-            <CardHeader title="Activity" description="From the tamper-evident audit log" />
-            <ol className="divide-y divide-slate-100">
-              {d.activity.map((e) => (
-                <li key={e.seq} className="px-5 py-2.5 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className={cx("font-medium", e.decision === "deny" ? "text-red-700" : "text-slate-900")}>
-                      {ACTION_LABELS[e.action] ?? e.action}
-                    </span>
-                    <span className="tabular shrink-0 text-xs text-slate-500">{formatDateTime(e.occurredAt)}</span>
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {e.actorId ? d.userName[e.actorId] : "System"}
-                    {describe(e.detail) && ` · ${describe(e.detail)}`}
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <CardHeader icon="activity" title="Activity" description="From the tamper-evident audit log" />
+            <Timeline d={d} />
           </Card>
         </div>
       </div>}
 
       {tab === "units" && <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
         <Card>
-          <CardHeader title="Cartons" description={`${d.cartons.length} generated · ${batch.looseUnits} loose units`} />
-          {d.cartons.length ? <div className="max-h-[680px] divide-y divide-slate-100 overflow-y-auto">{d.cartons.map((carton) => (
-            <Link key={carton.id} href={`?tab=units&carton=${carton.id}`} className={cx("block px-5 py-3 hover:bg-[#f8faf5]", cartonId === carton.id && "bg-[#eef7e5]")}>
-              <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-semibold text-slate-900">{carton.code}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize">{carton.status}</span></div>
-              <div className="mt-1 text-xs text-slate-500">Carton {String(carton.cartonIndex).padStart(3, "0")} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
+          <CardHeader icon="layersStack" title="Cartons" description={`${d.cartons.length} generated · ${batch.looseUnits} loose units`} />
+          {d.cartons.length ? <div className="max-h-[680px] divide-y divide-navy-100 overflow-y-auto">{d.cartons.map((carton) => (
+            <Link key={carton.id} href={`?tab=units&carton=${carton.id}`} className={cx("block px-5 py-3 hover:bg-navy-50/60", cartonId === carton.id && "bg-brand-50")}>
+              <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-semibold text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs capitalize">{carton.status}</span></div>
+              <div className="mt-1 text-xs text-navy-400">Carton {String(carton.cartonIndex).padStart(3, "0")} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
             </Link>
-          ))}</div> : <div className="p-5 text-sm text-slate-500">Carton identities appear after allocation approval.</div>}
-          {batch.looseUnits > 0 && <Link href="?tab=units&loose=1" className={cx("block border-t border-slate-100 px-5 py-4 text-sm font-semibold", sp.loose === "1" && "bg-[#eef7e5]")}>Loose units · {batch.looseUnits}</Link>}
+          ))}</div> : <div className="p-5 text-sm text-navy-400">Carton identities appear after allocation approval.</div>}
+          {batch.looseUnits > 0 && <Link href="?tab=units&loose=1" className={cx("block border-t border-navy-100 px-5 py-4 text-sm font-semibold", sp.loose === "1" && "bg-brand-50")}>Loose units · {batch.looseUnits}</Link>}
         </Card>
         <Card>
           <CardHeader title={cartonId ? d.cartons.find((c) => c.id === cartonId)?.code ?? "Carton units" : sp.loose === "1" ? "Loose units" : "All unit identities"} description={unitPage ? `${unitPage.total.toLocaleString()} units · page ${unitPage.page} of ${Math.max(1, Math.ceil(unitPage.total / unitPage.pageSize))}` : undefined} action={cartonId ? <ButtonLink href={`/api/batches/${id}/export?format=units&cartonIds=${cartonId}`} size="sm" variant="secondary">Print this carton</ButtonLink> : undefined} />
           {unitPage?.rows.length ? <>
-            <div className="grid gap-px bg-slate-100 sm:grid-cols-2">{unitPage.rows.map((unit) => (
-              <Link key={unit.id} href={`/app/units/${unit.id}`} className="bg-white p-4 hover:bg-[#f8faf5]">
-                <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-bold text-brand-800">Unit {String(unit.labelIndex).padStart(4, "0")}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{unit.state.replaceAll("_", " ")}</span></div>
-                <div className="mt-2 font-mono text-sm tracking-wide text-slate-900">{unit.code ? unit.code.replace(/(.{4})/g, "$1 ").trim() : "Restricted"}</div>
-                <div className="mt-1 text-xs text-slate-500">{unit.cartonCode ?? "Loose unit"}</div>
+            <div className="grid gap-px bg-navy-100 sm:grid-cols-2">{unitPage.rows.map((unit) => (
+              <Link key={unit.id} href={`/app/units/${unit.id}`} className="bg-white p-4 hover:bg-navy-50/60">
+                <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-semibold text-brand-700">Unit {String(unit.labelIndex).padStart(4, "0")}</span><span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs">{unit.state.replaceAll("_", " ")}</span></div>
+                <div className="mt-2 font-mono text-sm tracking-wide text-navy-900">{unit.code ? unit.code.replace(/(.{4})/g, "$1 ").trim() : "Restricted"}</div>
+                <div className="mt-1 text-xs text-navy-400">{unit.cartonCode ?? "Loose unit"}</div>
               </Link>
             ))}</div>
-            <div className="flex items-center justify-between border-t border-slate-100 p-4 text-sm"><span>{unitPage.total.toLocaleString()} records</span><div className="flex gap-2">{page > 1 && <Link className="rounded-lg border px-3 py-1.5" href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page - 1}`}>Previous</Link>}{page * unitPage.pageSize < unitPage.total && <Link className="rounded-lg border px-3 py-1.5" href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page + 1}`}>Next</Link>}</div></div>
-          </> : <div className="p-8 text-center text-sm text-slate-500">No unit identities in this selection yet.</div>}
+            <div className="flex items-center justify-between border-t border-navy-100 p-4 text-sm"><span>{unitPage.total.toLocaleString()} records</span><div className="flex gap-2">{page > 1 && <Link className={buttonClass("secondary", "sm")} href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page - 1}`}>Previous</Link>}{page * unitPage.pageSize < unitPage.total && <Link className={buttonClass("secondary", "sm")} href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page + 1}`}>Next</Link>}</div></div>
+          </> : <div className="p-8 text-center text-sm text-navy-400">No unit identities in this selection yet.</div>}
         </Card>
       </div>}
 
       {tab === "print" && <div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
         <Card>
-          <CardHeader title="Print-ready output" description="Generated from the exact persisted identity records" />
+          <CardHeader icon="download" title="Print-ready output" description="Generated from the exact persisted identity records" />
           <div className="grid gap-3 p-5 sm:grid-cols-2">
             <ButtonLink href={`/api/batches/${id}/export?format=units`}>Download unit-label PDF</ButtonLink>
             <ButtonLink href={`/api/batches/${id}/export?format=cartons`} variant="secondary">Download carton-label PDF</ButtonLink>
@@ -430,19 +488,19 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
             <CopyButton value={batchSummary}>Copy batch information</CopyButton>
             {allCodes && allCodes.rows.length === total && <CopyButton value={allCodes.rows.map((unit) => [batch.lot, unit.cartonCode ?? "LOOSE", `UNIT-${String(unit.labelIndex).padStart(4, "0")}`, unit.code, `${baseUrl}/v/${unit.payload}`].join("\t")).join("\n")}>Copy all batch codes</CopyButton>}
           </div>
-          <div className="border-t border-slate-100 px-5 py-4 text-xs leading-5 text-slate-500">Downloads are tenant-scoped, audited, deterministically ordered and recorded as short-lived export jobs. Generating a file does not mark any physical label as printed.</div>
+          <div className="border-t border-navy-100 px-5 py-4 text-xs leading-5 text-navy-400">Downloads are tenant-scoped, audited, deterministically ordered and recorded as short-lived export jobs. Generating a file does not mark any physical label as printed.</div>
         </Card>
-        <Card><CardHeader title="Export history" description="Latest audited requests" /><div className="divide-y divide-slate-100">{d.exports.length ? d.exports.map((job) => <div key={job.id} className="px-5 py-3 text-sm"><div className="flex justify-between gap-3"><span className="font-medium text-slate-900">{job.type.replaceAll("_", " ")}</span><span className="capitalize text-slate-500">{job.status}</span></div><div className="mt-1 text-xs text-slate-500">{formatDateTime(job.createdAt)} · {job.recordCount ?? "—"} records</div></div>) : <div className="p-5 text-sm text-slate-500">No exports have been generated.</div>}</div></Card>
+        <Card><CardHeader icon="clock" title="Export history" description="Latest audited requests" /><div className="divide-y divide-navy-100">{d.exports.length ? d.exports.map((job) => <div key={job.id} className="px-5 py-3 text-sm"><div className="flex justify-between gap-3"><span className="font-medium text-navy-900">{job.type.replaceAll("_", " ")}</span><span className="capitalize text-navy-400">{job.status}</span></div><div className="mt-1 text-xs text-navy-400">{formatDateTime(job.createdAt)} · {job.recordCount ?? "Unknown number of"} records</div></div>) : <div className="p-5 text-sm text-navy-400">No exports have been generated.</div>}</div></Card>
       </div>}
 
       {tab === "quality" && <div className="grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader title="Quality review & release" /><div className="p-5"><ActionPanel actor={actor} d={d} /></div></Card>
-        <Card><CardHeader title="Reconciliation" />{d.reconciliation ? <div className="space-y-3 p-5 text-sm text-slate-700"><p>Performed by <strong>{d.userName[d.reconciliation.performedBy]}</strong> on {formatDateTime(d.reconciliation.createdAt)}.</p><p className="rounded-xl bg-[#eef7e5] p-4 tabular">{d.reconciliation.issued} issued = {d.reconciliation.printed} printed + {d.reconciliation.rejected} rejected + {d.reconciliation.voided} voided</p><p>Physical finished-unit count: <strong>{d.reconciliation.physicalCount}</strong></p></div> : <div className="p-5 text-sm text-slate-500">Reconciliation has not been completed.</div>}</Card>
+        <Card><CardHeader icon="shield" title="Quality review & release" /><div className="p-5"><ActionPanel actor={actor} d={d} /></div></Card>
+        <Card><CardHeader icon="approvals" title="Reconciliation" />{d.reconciliation ? <div className="space-y-3 p-5 text-sm text-navy-700"><p>Performed by <strong>{d.userName[d.reconciliation.performedBy]}</strong> on {formatDateTime(d.reconciliation.createdAt)}.</p><p className="rounded-xl bg-brand-50 p-4 tabular">{d.reconciliation.issued} issued = {d.reconciliation.printed} printed + {d.reconciliation.rejected} rejected + {d.reconciliation.voided} voided</p><p>Physical finished-unit count: <strong>{d.reconciliation.physicalCount}</strong></p></div> : <div className="p-5 text-sm text-navy-400">Reconciliation has not been completed.</div>}</Card>
       </div>}
 
       {tab === "activity" && <Card>
-        <CardHeader title="Complete activity history" description="Immutable actor IDs, timestamps and workflow outcomes from the tamper-evident audit log" />
-        <ol className="divide-y divide-slate-100">{d.activity.map((e) => <li key={e.seq} className="px-5 py-3 text-sm"><div className="flex flex-wrap items-baseline justify-between gap-3"><span className={cx("font-medium", e.decision === "deny" ? "text-red-700" : "text-slate-900")}>{ACTION_LABELS[e.action] ?? e.action}</span><span className="tabular text-xs text-slate-500">{formatDateTime(e.occurredAt)}</span></div><div className="mt-1 text-xs text-slate-500">{e.actorId ? `${d.userTitle[e.actorId] ?? "User"} — ${d.userName[e.actorId]}` : "System"}{describe(e.detail) && ` · ${describe(e.detail)}`}</div></li>)}</ol>
+        <CardHeader icon="activity" title="Complete activity history" description="Immutable actor IDs, timestamps and workflow outcomes from the tamper-evident audit log" />
+        <Timeline d={d} detailed />
       </Card>}
     </>
   );

@@ -40,13 +40,13 @@ export function Phone({ serviceCode }: { serviceCode: string }) {
   }
 
   return (
-    <div className="mx-auto w-72 rounded-[2.5rem] border-[10px] border-slate-800 bg-slate-800 shadow-xl">
-      <div className="rounded-[1.8rem] bg-slate-100 p-4">
-        <div className="mb-3 text-center text-[10px] font-medium uppercase tracking-widest text-slate-500">Basic phone · demo</div>
-        <div className="min-h-56 rounded-lg bg-[#c9d8b6] p-3 font-mono text-[13px] leading-snug text-slate-900 shadow-inner">
+    <div className="mx-auto w-72 rounded-[2.5rem] border-[10px] border-navy-800 bg-navy-800 shadow-xl">
+      <div className="rounded-[1.8rem] bg-navy-100 p-4">
+        <div className="mb-3 text-center text-[10px] font-medium uppercase tracking-widest text-navy-400">Basic phone · demo</div>
+        <div className="min-h-56 rounded-lg bg-[#c9d8b6] p-3 font-mono text-[13px] leading-snug text-navy-900 shadow-inner">
           {screen === null ? (
             <div className="space-y-3">
-              <div className="text-xs text-slate-700">Number</div>
+              <div className="text-xs text-navy-700">Number</div>
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -76,7 +76,7 @@ export function Phone({ serviceCode }: { serviceCode: string }) {
               {pending ? "Dialling…" : `Dial ${serviceCode}`}
             </button>
           ) : ended ? (
-            <button onClick={hangUp} className="col-span-2 rounded-full bg-slate-700 py-2.5 text-sm font-semibold text-white">
+            <button onClick={hangUp} className="col-span-2 rounded-full bg-navy-700 py-2.5 text-sm font-semibold text-white">
               Dismiss
             </button>
           ) : (

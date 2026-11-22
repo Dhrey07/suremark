@@ -166,6 +166,20 @@ export const manufacturers = pgTable(
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
     kybReviewedBy: uuid("kyb_reviewed_by").references(() => users.id),
     kybReviewedAt: timestamp("kyb_reviewed_at", { withTimezone: true }),
+    tradingName: text("trading_name"),
+    country: varchar("country", { length: 80 }).notNull().default("Nigeria"),
+    address: text("address"),
+    officialEmail: varchar("official_email", { length: 254 }),
+    phone: varchar("phone", { length: 40 }),
+    website: text("website"),
+    contactName: text("contact_name"),
+    contactEmail: varchar("contact_email", { length: 254 }),
+    contactPhone: varchar("contact_phone", { length: 40 }),
+    contactTitle: text("contact_title"),
+    emailDomains: text("email_domains").array().notNull().default(sql`'{}'::text[]`),
+    enforceEmailDomains: boolean("enforce_email_domains").notNull().default(false),
+    onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
   },
   (t) => [check("alias_format", sql`${t.alias} ~ '^[A-Z]{2,6}$'`)],
@@ -191,9 +205,101 @@ export const organizationMemberships = pgTable(
     userId: uuid("user_id").notNull().references(() => users.id),
     manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
     active: boolean("active").notNull().default(true),
+    // Lifecycle: active | suspended | removed. `active` is kept equal to (status = 'active') by a check constraint.
+    status: varchar("status", { length: 16 }).notNull().default("active"),
+    // When set, this custom role alone determines the member's permissions (see memberPermissions).
+    orgRoleId: uuid("org_role_id"),
+    department: varchar("department", { length: 80 }),
+    designation: varchar("designation", { length: 80 }),
+    invitationId: uuid("invitation_id"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("membership_user_org").on(t.userId, t.manufacturerId)],
+);
+
+// ---------- Organization management (custom roles, hierarchy, invitations)
+
+export const orgRoles = pgTable(
+  "org_roles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+    name: varchar("name", { length: 80 }).notNull(),
+    description: text("description").notNull().default(""),
+    department: varchar("department", { length: 80 }),
+    designation: varchar("designation", { length: 80 }),
+    parentRoleId: uuid("parent_role_id"),
+    position: integer("position").notNull().default(0),
+    isRoot: boolean("is_root").notNull().default(false),
+    status: varchar("status", { length: 16 }).notNull().default("active"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("org_role_tenant_key").on(t.manufacturerId, t.id), index("org_role_parent").on(t.parentRoleId)],
+);
+
+export const orgRolePermissions = pgTable(
+  "org_role_permissions",
+  {
+    roleId: uuid("role_id").notNull().references(() => orgRoles.id, { onDelete: "cascade" }),
+    permissionKey: varchar("permission_key", { length: 48 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.permissionKey] })],
+);
+
+export const memberInvitations = pgTable(
+  "member_invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+    kind: varchar("kind", { length: 16 }).notNull().default("member"),
+    email: varchar("email", { length: 254 }).notNull(),
+    name: text("name").notNull(),
+    orgRoleId: uuid("org_role_id").notNull(),
+    department: varchar("department", { length: 80 }),
+    designation: varchar("designation", { length: 80 }),
+    scopeType: varchar("scope_type", { length: 20 }).notNull().default("organization"),
+    scopeId: uuid("scope_id").notNull(),
+    invitedBy: uuid("invited_by").references(() => users.id),
+    tokenHash: bytea("token_hash").notNull().unique(),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    deliveryStatus: varchar("delivery_status", { length: 16 }).notNull().default("not_configured"),
+    deliveryError: text("delivery_error"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedUserId: uuid("accepted_user_id").references(() => users.id),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("invitation_tenant_time").on(t.manufacturerId, t.createdAt)],
+);
+
+export const demoRequests = pgTable(
+  "demo_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    company: text("company").notNull(),
+    jobTitle: text("job_title"),
+    phone: varchar("phone", { length: 40 }),
+    country: varchar("country", { length: 80 }),
+    industry: varchar("industry", { length: 80 }),
+    companySize: varchar("company_size", { length: 40 }),
+    objective: varchar("objective", { length: 120 }),
+    message: text("message"),
+    status: varchar("status", { length: 16 }).notNull().default("new"),
+    handledBy: uuid("handled_by").references(() => users.id),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("demo_requests_time").on(t.createdAt)],
 );
 
 export const membershipRoles = pgTable(

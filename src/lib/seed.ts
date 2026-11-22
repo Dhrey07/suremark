@@ -1,3 +1,4 @@
+import { backfillOrgRoles } from "./services/organization";
 import { randomInt, randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -27,6 +28,10 @@ import { verifyCode, verifyQr } from "./verify";
  */
 
 const TABLES = [
+  "demo_requests",
+  "member_invitations",
+  "org_role_permissions",
+  "org_roles",
   "audit_events",
   "notifications",
   "manufacturer_review_events",
@@ -349,5 +354,8 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
   }
   log("Recall of AMX-2608-0093 approved; live clone, leaked-label and consumer-report signals created");
 
+  // Mirror each organization's role templates as custom roles so the hierarchy and role tools have data.
+  const roles = await backfillOrgRoles(db);
+  log(`  Organization roles: ${roles.roles} roles across ${roles.manufacturers} organizations`);
   return { users: (await db.select({ email: schema.users.email }).from(schema.users)).map((u) => u.email), rcl: rcl.id };
 }

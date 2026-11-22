@@ -24,13 +24,13 @@ async function SampleCard(props: {
 }) {
   const svg = props.url ? await qrSvg(props.url) : null;
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex flex-col rounded-xl border border-navy-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-slate-900">{props.title}</h2>
+        <h2 className="font-semibold text-navy-900">{props.title}</h2>
         <Badge tone={props.tone}>{props.expect}</Badge>
       </div>
       {props.sample && (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-navy-400">
           {props.sample.manufacturerAlias} / {props.sample.productAlias} · {props.sample.product} · Lot {props.sample.lot} · Exp {formatDate(props.sample.expiry)}
         </p>
       )}
@@ -41,11 +41,11 @@ async function SampleCard(props: {
         <div className="min-w-0 space-y-2">
           {props.code && (
             <div>
-              <div className="text-xs text-slate-500">16-digit code</div>
-              <div className="font-mono text-lg font-semibold tracking-wider text-slate-900 select-all">{formatCode(props.code)}</div>
+              <div className="text-xs text-navy-400">16-digit code</div>
+              <div className="font-mono text-lg font-semibold tracking-wider text-navy-900 select-all">{formatCode(props.code)}</div>
             </div>
           )}
-          <div className="text-sm text-slate-600">{props.how}</div>
+          <div className="text-sm text-navy-500">{props.how}</div>
         </div>
       </div>
     </div>
@@ -60,8 +60,8 @@ export default async function DemoPacksPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Sample packs for the demo</h1>
-      <p className="mt-2 max-w-3xl text-sm text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight text-navy-900">Sample packs for the demo</h1>
+      <p className="mt-2 max-w-3xl text-sm text-navy-500">
         Real codes from this deployment&apos;s demo batches. Scan a QR with a phone camera, click it to open, or type the code on the{" "}
         <Link href="/" className="font-medium text-brand-700 underline underline-offset-4">Check</Link> page or the{" "}
         <Link href="/ussd" className="font-medium text-brand-700 underline underline-offset-4">USSD simulator</Link> ({USSD_SERVICE_CODE}). The
@@ -76,7 +76,7 @@ export default async function DemoPacksPage() {
           <SampleCard
             key={g.unitId}
             title={`Genuine pack ${i + 1}`}
-            expect="Identity issued — no known alerts"
+            expect="Identity issued, no known alerts"
             tone="green"
             sample={g}
             url={qr(g)}
@@ -92,13 +92,13 @@ export default async function DemoPacksPage() {
             sample={d.clone}
             url={qr(d.clone)}
             code={d.clone.code}
-            how="This code was checked in Lagos and then in Kano minutes later — impossible for one pack — so the risk engine flagged it as copied and opened a high-severity case for the manufacturer and the regulator. Every check now warns the buyer."
+            how="This code was checked in Lagos and then in Kano minutes later, which is impossible for one pack. Truora flagged it as copied and opened a high-severity case for the manufacturer and the regulator. Every check now warns the buyer."
           />
         )}
         {d.recalled && (
           <SampleCard
             title="Recalled batch"
-            expect="Recalled — do not use"
+            expect="Recalled: do not use"
             tone="red"
             sample={d.recalled}
             url={qr(d.recalled)}
@@ -109,7 +109,7 @@ export default async function DemoPacksPage() {
         {d.expired && (
           <SampleCard
             title="Expired batch"
-            expect="Expired — do not use"
+            expect="Expired: do not use"
             tone="red"
             sample={d.expired}
             url={qr(d.expired)}
@@ -133,7 +133,7 @@ export default async function DemoPacksPage() {
           expect="Unable to verify"
           tone="neutral"
           code={d.fakeCode}
-          how="Correct-looking format, but never issued. The answer is deliberately generic so guessers learn nothing; repeated guesses are rate-limited."
+          how="Correct-looking format, but never issued. The answer is deliberately generic so guessers learn nothing; repeated guesses are slowed down."
         />
         {d.forged && (
           <SampleCard

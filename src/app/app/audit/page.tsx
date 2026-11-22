@@ -13,6 +13,7 @@ export default async function AuditPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Reporting"
         title="Audit log"
         description="Every allow and deny decision, approval, print event and release. Entries are append-only and hash-chained, so any edit breaks the chain."
       />
@@ -26,18 +27,18 @@ export default async function AuditPage() {
         )}
       </div>
       <Card>
-        <CardHeader title="Your organisation's entries" description={`Latest ${rows.length}`} />
+        <CardHeader icon="audit" title="Your organization's entries" description={`Latest ${rows.length}`} />
         <Table head={["#", "When", "Who", "Action", "Decision", "Detail"]}>
           {rows.map(({ e, actorName }) => (
             <tr key={e.seq}>
-              <Td className="tabular text-slate-500">{e.seq}</Td>
-              <Td className="whitespace-nowrap text-slate-600">{formatDateTime(e.occurredAt)}</Td>
+              <Td className="tabular text-navy-400">{e.seq}</Td>
+              <Td className="whitespace-nowrap text-navy-500">{formatDateTime(e.occurredAt)}</Td>
               <Td>{actorName ?? e.actorType}</Td>
-              <Td className="font-mono text-xs">{e.action}</Td>
+              <Td className="font-mono text-xs text-navy-900">{e.action}</Td>
               <Td>
                 <Badge tone={e.decision === "allow" ? "green" : "red"}>{e.decision}</Badge>
               </Td>
-              <Td className="max-w-sm truncate font-mono text-xs text-slate-500">{JSON.stringify(e.detail)}</Td>
+              <Td className="max-w-sm truncate font-mono text-[11px] text-navy-400">{JSON.stringify(e.detail)}</Td>
             </tr>
           ))}
         </Table>

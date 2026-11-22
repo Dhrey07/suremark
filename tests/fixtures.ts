@@ -24,7 +24,7 @@ export async function makeTenant(alias: string) {
   const [line2] = await db.insert(schema.productionLines).values({ manufacturerId: m.id, factoryId: factory.id, name: "Line 2" }).returning();
   const [product] = await db
     .insert(schema.products)
-    .values({ manufacturerId: m.id, alias: "PCM", name: "Paracetamol", dosageForm: "Tablet", strength: "500 mg", packSize: "10x10", status: "approved", nafdacRegNo: "DEMO-A4-0001" })
+    .values({ manufacturerId: m.id, alias: "PCM", name: "Paracetamol", dosageForm: "Tablet", strength: "500 mg", packSize: "10x10", status: "approved", nafdacRegNo: `DEMO-A4-${alias}` })
     .returning();
 
   async function user(name: string, roles: Role[], lineId = line.id): Promise<Actor> {

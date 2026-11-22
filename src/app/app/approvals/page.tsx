@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { Badge, Card, EmptyState, inputClass, Notice, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Badge, buttonClass, Card, EmptyState, inputClass, Notice, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/lib/dates";
 import { getDb, schema } from "@/db";
 import { eq } from "drizzle-orm";
@@ -19,10 +20,10 @@ export default async function ApprovalsPage() {
   );
   return (
     <>
-      <PageHeader title="Approvals" description="Maker-checker: you can never approve a request you raised yourself, whatever roles you hold." />
+      <PageHeader eyebrow="Overview" title="Approvals" description="Maker-checker: you can never approve a request you raised yourself, whatever roles you hold." />
       {items.length === 0 ? (
         <Card>
-          <EmptyState>No requests are waiting for you.</EmptyState>
+          <EmptyState icon="check" title="Queue is clear">No requests are waiting for you.</EmptyState>
         </Card>
       ) : (
         <div className="space-y-4">
@@ -31,14 +32,17 @@ export default async function ApprovalsPage() {
             const isRecall = request.action === "recall";
             const recall = recallIds.get(request.id);
             return (
-              <Card key={request.id} className="p-5">
+              <Card key={request.id} className="overflow-hidden p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isRecall ? "bg-red-50 text-red-600 ring-1 ring-inset ring-red-200" : "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100"}`}>
+                    <Icon name={isRecall ? "recall" : "qr"} className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <Badge tone={isRecall ? "red" : "amber"}>{isRecall ? "Recall" : "Identity allocation"}</Badge>
-                      <Link href={`/app/batches/${batch.id}`} className="font-mono text-sm font-semibold text-brand-700">{batch.lot}</Link>
+                      <Link href={`/app/batches/${batch.id}`} className="font-mono text-sm font-semibold text-brand-700 hover:text-brand-900">{batch.lot}</Link>
                     </div>
-                    <p className="mt-2 text-sm text-slate-700">
+                    <p className="mt-2 text-[15px] leading-6 text-navy-700">
                       {isRecall ? (
                         <>Recall of {product.name} {product.strength}: {request.requestReason}{recall && <> Consumers will see: “{recall.advice}”</>}</>
                       ) : (
@@ -49,7 +53,7 @@ export default async function ApprovalsPage() {
                         </>
                       )}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-navy-400">
                       Requested by {requester} · {formatDateTime(request.createdAt)}
                     </p>
                   </div>
@@ -59,13 +63,13 @@ export default async function ApprovalsPage() {
                     <Notice tone="amber">You raised this request, so someone else must decide it.</Notice>
                   </div>
                 ) : (
-                  <ActionForm action={isRecall ? decideRecallAction : decideAllocationAction} className="mt-4 flex flex-wrap items-center gap-2">
+                  <ActionForm action={isRecall ? decideRecallAction : decideAllocationAction} className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-5">
                     <input type="hidden" name={isRecall ? "recallId" : "requestId"} value={isRecall ? (recall?.id ?? "") : request.id} />
                     <input name="reason" placeholder="Reason (required to reject)" className={`${inputClass} max-w-xs`} />
-                    <button name="decision" value="approve" className={`rounded-lg px-4 py-2 text-sm font-medium text-white ${isRecall ? "bg-red-600 hover:bg-red-700" : "bg-brand-700 hover:bg-brand-800"}`}>
+                    <button name="decision" value="approve" className={buttonClass(isRecall ? "danger" : "accent")}>
                       {isRecall ? "Approve recall" : "Approve and issue"}
                     </button>
-                    <button name="decision" value="reject" className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">
+                    <button name="decision" value="reject" className={buttonClass("secondary")}>
                       Reject
                     </button>
                   </ActionForm>

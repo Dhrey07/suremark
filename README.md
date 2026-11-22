@@ -1,6 +1,6 @@
-# Product Authentication Platform — pitch prototype
+# Truora: product authentication platform (pitch prototype)
 
-Unit-level product identity for regulated goods. Manufacturers issue a unique identity, never reused, for every physical pack; consumers check it by **QR scan, a 16-digit code on the web, or USSD** — no app and no scratch panel. A regulator gets a read-only national view.
+Unit-level product identity for regulated goods. Manufacturers issue a unique identity, never reused, for every physical pack; consumers check it by **QR scan, a 16-digit code on the web, or USSD**, with no app and no scratch panel. A regulator gets a read-only national view.
 
 > All companies, people, products and registration numbers are fictional. This is not an official NAFDAC or GS1 service.
 
@@ -33,16 +33,16 @@ Engineering documentation: [authentication access](docs/AUTHENTICATION_ACCESS.md
 
 ## Pitch walkthrough (about 10 minutes)
 
-Sign in from `/login` — in demo mode each person is one click.
+Sign in from `/login`. In demo mode each person is one click.
 
-**Ready-made codes:** while signed in, open `/demo` (*Sample packs*) for real QR codes and 16-digit codes from the seeded batches — genuine, flagged as copied, recalled, expired, never-released, made-up, forged and mistyped — each labelled with the result it produces.
+**Ready-made codes:** while signed in, open `/demo` (*Sample packs*) for real QR codes and 16-digit codes from the seeded batches: genuine, flagged as copied, recalled, expired, never-released, made-up, forged and mistyped. Each is labelled with the result it produces.
 
 1. **Chioma Eze** (Production Manager) → Batches → *New batch* on **Ikeja L1**, then *Request identity allocation*. Try approving it yourself: not possible.
 2. **Ibrahim Musa** (Factory Manager) → Approvals → *Approve and issue*. Identities and verification references are issued in one transaction.
 3. **Samuel Adeyemi** (Line Operator) → Line jobs → *Start job* → *Open print sheet* (scan a QR with a phone) → *Run line* (a few smudged labels get rejected) → *Finish run*.
 4. **Chioma** → batch page → *Reconcile*. A wrong physical count is refused and logged.
 5. **Fatima Bello** (QA) → *Release*. Only now do units become verifiable.
-6. **Consumer**: scan a label's QR with a phone → *Identity issued — no known alerts*. Use the *Copied code* sample on `/demo` → *Possible copied code*. Try a rejected label's code → *Not released*. Try `/ussd`.
+6. **Consumer**: scan a label's QR with a phone → *Identity issued, no known alerts*. Use the *Copied code* sample on `/demo` → *Possible copied code*. Try a rejected label's code → *Not released*. Try `/ussd`.
 7. **Ngozi Obi** (Compliance) → batch → *Propose recall*; **Adaeze Okafor** (Owner) approves. Re-check any code → recall warning.
 8. **Regulatory Analyst** → `/regulator`: national checks, outcomes, risk cases, recalls, public keys.
 9. **Kemi Adebayo** (Platform) → approve the pending applicant and product; *Reset demo data* returns everything to the starting state.
@@ -52,7 +52,7 @@ Sign in from `/login` — in demo mode each person is one click.
 1. In Supabase, open **Connect → ORMs**. Copy the transaction pooler URL to `DATABASE_URL` and the direct or session-pooler URL to `DATABASE_URL_UNPOOLED`. Keep `sslmode=require`.
 2. Add the public project URL and publishable key as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The public key is not a replacement for the PostgreSQL connection string.
 3. Add these values to `.env.local` and to the deployment environment:
-   - `MASTER_SECRET` — at least 32 random bytes, e.g. `openssl rand -base64 48`. Keep it stable: changing it invalidates every printed QR and code.
+   - `MASTER_SECRET`: at least 32 random bytes, e.g. `openssl rand -base64 48`. Keep it stable: changing it invalidates every printed QR and code.
    - `DEMO_MODE=false` for production. Database-backed demonstration accounts and reset controls are available only when this is deliberately enabled outside production.
    - Optional `SIGNING_KEY_VERSION` (default `1`), `REVOKED_KEY_VERSIONS`, `PUBLIC_BASE_URL` (defaults to the production domain).
 4. Run `npm run db:migrate`. For a controlled evaluation database, run `npm run db:seed -- --if-empty`; never run the resetting seed against production data.
@@ -90,3 +90,16 @@ npm run typecheck
 ## Stack
 
 Next.js 16 (App Router, server actions, route handlers) · PostgreSQL via Drizzle ORM · private server-side cryptographic processing · Tailwind CSS 4 · Vitest.
+
+## Organization access and management
+
+Manufacturer access is invitation-only. There is no public registration.
+
+1. A prospective manufacturer books a demo at `/book-a-demo`. Requests appear on the platform administration overview (`/admin`).
+2. A platform administrator provisions the organization at `/admin/provision`. This creates the verified manufacturer, its top "Organization Administrator" role and a single-use activation invitation for the first administrator.
+3. The administrator activates the account at `/invite/<token>` and signs in at `/sign-in`.
+4. In the workspace, administrators manage the **Company profile** (`/app/organization`), **Roles & permissions** (`/app/organization/roles`), the drag-and-drop **Organizational hierarchy** (`/app/organization/hierarchy`) and **Team members** (`/app/organization/members`), where employees are invited by company email.
+
+Permissions come only from a member's assigned role; the reporting hierarchy never grants access. Invitation tokens are stored as SHA-256 hashes, expire after 7 days and work once. Set `RESEND_API_KEY` and `EMAIL_FROM` to email invitations; without them the secure link is shown once to the administrator.
+
+Existing organizations: run `npm run db:backfill:org-roles` once after migrating. It mirrors each organization's legacy role templates as custom roles and lists any member holding several templates for manual reconciliation. The migration is `drizzle/0011_organization_management.sql`; a manual rollback is in `drizzle/rollback/`.

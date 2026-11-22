@@ -13,11 +13,32 @@ import { hit } from "./ratelimit";
 
 const COOKIE = "upa_session";
 const SESSION_HOURS = 12;
+const REMEMBER_HOURS = 24 * 14;
+
+const homeFor = (domain: string) => (domain === "platform" ? "/admin" : domain === "regulator" ? "/regulator" : "/manufacturer/dashboard");
+
+/** Issues a session cookie for an authenticated user. Call only after credentials or an invitation were verified. */
+export async function startSession(userId: string, opts: { remember?: boolean; action?: string } = {}) {
+  const hours = opts.remember ? REMEMBER_HOURS : SESSION_HOURS;
+  const token = randomBytes(32).toString("base64url");
+  await getDb().transaction(async (tx) => {
+    await tx.insert(schema.sessions).values({ tokenHash: sha256(token), userId, expiresAt: new Date(Date.now() + hours * 3600_000) });
+    await appendAudit(tx, { actorType: "user", actorId: userId, action: opts.action ?? "auth.sign_in", decision: "allow" });
+  });
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: hours * 3600,
+  });
+}
 
 export async function signIn(
   email: string,
   password: string,
   expectedDomain?: "platform" | "manufacturer",
+  remember = false,
 ): Promise<{ ok: true; home: string } | { ok: false }> {
   const db = getDb();
   const normalizedEmail = email.trim().toLowerCase();
@@ -32,23 +53,8 @@ export async function signIn(
     );
     return { ok: false };
   }
-  const token = randomBytes(32).toString("base64url");
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.sessions).values({
-      tokenHash: sha256(token),
-      userId: user.id,
-      expiresAt: new Date(Date.now() + SESSION_HOURS * 3600_000),
-    });
-    await appendAudit(tx, { actorType: "user", actorId: user.id, action: "auth.sign_in", decision: "allow" });
-  });
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_HOURS * 3600,
-  });
-  return { ok: true, home: user.domain === "platform" ? "/platform/dashboard" : user.domain === "regulator" ? "/regulator" : "/manufacturer/dashboard" };
+  await startSession(user.id, { remember });
+  return { ok: true, home: homeFor(user.domain) };
 }
 
 export async function signOut() {

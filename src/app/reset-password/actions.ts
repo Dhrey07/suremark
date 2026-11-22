@@ -12,5 +12,5 @@ export async function resetPasswordAction(_: ActionState, fd: FormData): Promise
     await resetPassword(str(fd, "token"), password);
   });
   if (result.error) return result;
-  redirect("/manufacturer/login");
+  redirect("/sign-in");
 }

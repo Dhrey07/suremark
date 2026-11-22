@@ -20,7 +20,7 @@ test("manufacturer catalogue through CUIS public verification", async ({ page, b
   await expect(page.getByRole("heading", { name: "Fanta Orange 50cl", exact: true })).toBeVisible();
   await expect(page.getByText("FT01", { exact: true })).toBeVisible();
   await expect(page.getByText("SIM-NAFDAC-FANTA-001", { exact: true })).toBeVisible();
-  await expect(page.getByText(/simulated — not an authoritative NAFDAC source/i)).toBeVisible();
+  await expect(page.getByText(/simulated, not an authoritative NAFDAC source/i)).toBeVisible();
 
   const batches = page.locator('a[href^="/app/batches/"]').filter({ hasText: /FANTA-261025-RUN-0[12]/ });
   await expect(batches).toHaveCount(2);
