@@ -2,7 +2,7 @@
 
 ## Product identity
 
-The experience is branded **Truora**: "Trust in every product." Truora turns physical products into verifiable digital identities. The brand is enterprise, minimal and confident: deep midnight navy surfaces, a rich blue primary, white and soft off-white working surfaces, and a restrained electric-cyan signal accent used only for emphasis (scan points, active states). Status colors (green, amber, red) are reserved for outcomes and always paired with an icon and a text label.
+The experience is branded **Suremark**: "Trust in every product." Suremark turns physical products into verifiable digital identities. The brand is enterprise, minimal and confident: deep midnight navy surfaces, a rich blue primary, white and soft off-white working surfaces, and a restrained electric-cyan signal accent used only for emphasis (scan points, active states). Status colors (green, amber, red) are reserved for outcomes and always paired with an icon and a text label.
 
 Internal identifiers (database entities, API routes, cookie names, package name) are unchanged; only presentation was rebranded.
 

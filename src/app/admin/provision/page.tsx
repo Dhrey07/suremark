@@ -22,7 +22,7 @@ export default async function ProvisionPage() {
         title="Provision a manufacturer"
         description="Create a verified organization after business verification. Its first administrator receives a secure, single-use activation invitation and can then build roles and invite employees."
       />
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_20rem] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="building" title="Organization details" description="The organization becomes the source of truth for company information. Employees inherit it through their membership." />
           <ActionForm action={provisionManufacturerAction} resetOnSuccess className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
@@ -66,7 +66,7 @@ export default async function ProvisionPage() {
             </Notice>
           )}
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-navy-900"><Icon name="shield" className="size-4 text-brand-600" /> What happens next</div>
+            <div className="flex items-center gap-2 text-sm font-medium text-navy-900"><Icon name="shield" className="size-4 text-brand-600" /> What happens next</div>
             <ol className="mt-3 space-y-2.5 text-[13px] leading-6 text-navy-500">
               <li>1. The administrator opens the invitation and sets a password.</li>
               <li>2. They sign in to their own isolated workspace.</li>

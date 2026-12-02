@@ -15,7 +15,7 @@ export default function IndustriesPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Industries" }]}
         kicker="Industries"
         title="Different products. The same need to prove what is genuine."
-        lead="Every industry faces its own version of the problem: imitation packaging, diversion, expired stock, unreliable connectivity at the point of sale. Truora adapts to each one with the same identity platform."
+        lead="Every industry faces its own version of the problem: imitation packaging, diversion, expired stock, unreliable connectivity at the point of sale. Suremark adapts to each one with the same identity platform."
       />
       <Section tone="white">
         <Container>

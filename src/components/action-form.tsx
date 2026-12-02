@@ -56,6 +56,8 @@ export function ActionForm({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
+  // The fieldset is display:contents, so vertical rhythm classes must also sit on it to reach the fields.
+  const rhythm = (className ?? "").split(/\s+/).filter((c) => /^([a-z0-9]+:)?space-y-/.test(c)).join(" ");
   useEffect(() => {
     if (state.ok && resetOnSuccess) ref.current?.reset();
   }, [state, resetOnSuccess]);
@@ -74,19 +76,19 @@ export function ActionForm({
       }}
     >
       <PendingContext.Provider value={pending}>
-        <fieldset disabled={pending} className="contents">
+        <fieldset disabled={pending} className={cx("contents", rhythm)}>
           {children}
         </fieldset>
       </PendingContext.Provider>
       {state.error && (
-        <p role="alert" className="mt-3 flex animate-fade-in gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm leading-6 text-red-800">
+        <p role="alert" className="mt-4 flex animate-fade-in gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm leading-6 text-red-800">
           <Icon name="alert" className="mt-1 size-4 shrink-0" />
           <span>{state.error}</span>
         </p>
       )}
       {state.ok && isLinkData(state.data) && <SecureLink data={state.data} />}
       {state.ok && state.message && (
-        <p role="status" className="mt-3 flex animate-fade-in gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm leading-6 text-emerald-900">
+        <p role="status" className="mt-4 flex animate-fade-in gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm leading-6 text-emerald-900">
           <Icon name="check" className="mt-1 size-4 shrink-0" strokeWidth={2.4} />
           <span>{state.message}</span>
         </p>

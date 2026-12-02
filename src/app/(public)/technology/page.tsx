@@ -3,7 +3,7 @@ import { IdentityEventsDiagram, PlatformArchitectureDiagram, ProductHierarchyDia
 import { Reveal } from "@/components/marketing/reveal";
 import { Body, Container, DemoBand, H2, H3, Kicker, Lead, PageIntro, PrimaryLink, Section, SplitRow } from "@/components/site/ui";
 
-export const metadata: Metadata = { title: "Technology", description: "The foundations of Truora explained for business and technical teams: identities, secure QR credentials, serialization, verification, integration, event records, access control and auditability." };
+export const metadata: Metadata = { title: "Technology", description: "The foundations of Suremark explained for business and technical teams: identities, secure QR credentials, serialization, verification, integration, event records, access control and auditability." };
 
 const TOPICS = [
   { title: "Unique product identities", body: "Every unit, carton and batch has an identity that is registered once and never reused. Identities are immutable once issued; only their lifecycle state changes." },
@@ -24,7 +24,7 @@ export default function TechnologyPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Technology" }]}
         kicker="Technology"
         title="The foundations of a verifiable product identity."
-        lead="Truora is built so that a genuine result cannot be faked and every decision can be explained. This page describes how, at a level that is useful to business and technical teams alike."
+        lead="Suremark is built so that a genuine result cannot be faked and every decision can be explained. This page describes how, at a level that is useful to business and technical teams alike."
         actions={<PrimaryLink href="/book-a-demo">Discuss your integration</PrimaryLink>}
       />
       <Section tone="white">
@@ -48,7 +48,7 @@ export default function TechnologyPage() {
       </Section>
       <Section tone="white">
         <Container>
-          <SplitRow kicker="Foundations" title="How Truora is built.">
+          <SplitRow kicker="Foundations" title="How Suremark is built.">
             <ol className="divide-y divide-line border-y border-line">
               {TOPICS.map((t, i) => (
                 <li key={t.title} className="grid gap-2 py-6 sm:grid-cols-[3rem_1fr] sm:gap-6">
@@ -79,7 +79,7 @@ export default function TechnologyPage() {
             <H2 className="mt-4">A lifecycle you can reconstruct.</H2>
           </Reveal>
           <Reveal className="mt-14" delay={80}><IdentityEventsDiagram /></Reveal>
-          <Body className="mt-12 max-w-2xl text-[1.02rem]">Truora does not claim certifications or compliance with specific standards on your behalf. If your products are subject to particular regulatory requirements, we will discuss them with you directly.</Body>
+          <Body className="mt-12 max-w-2xl text-[1.02rem]">Suremark does not claim certifications or compliance with specific standards on your behalf. If your products are subject to particular regulatory requirements, we will discuss them with you directly.</Body>
         </Container>
       </Section>
       <DemoBand title="Planning an integration?" body="Our team can walk your technical stakeholders through identities, verification channels and data flows in detail." />

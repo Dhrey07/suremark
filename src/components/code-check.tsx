@@ -51,7 +51,7 @@ export function CodeCheck() {
               input.value = input.value.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
             }}
             aria-describedby="code-hint"
-            className="block min-h-16 w-full rounded-xl border-0 bg-paper px-4 py-4 text-center font-mono text-xl tracking-[0.14em] text-navy-900 ring-1 ring-inset ring-line-strong transition placeholder:text-navy-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 sm:text-2xl"
+            className="block min-h-16 w-full rounded-xl border-0 bg-paper px-3 py-4 text-center font-mono text-[clamp(1rem,5.2vw,1.25rem)] tracking-[0.08em] text-navy-900 min-[400px]:tracking-[0.14em] ring-1 ring-inset ring-line-strong transition placeholder:text-navy-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 sm:text-2xl"
           />
         </div>
         <p id="code-hint" className="text-xs text-navy-400">Spaces are added automatically. You can paste the full number.</p>

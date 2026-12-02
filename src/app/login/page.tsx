@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { asc, eq } from "drizzle-orm";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Logo, PrototypeNotice } from "@/components/brand";
-import { Field, inputClass } from "@/components/ui";
-import { getDb, schema } from "@/db";
+import { ActionForm } from "@/components/action-form";
+import { AuthPage } from "@/components/auth-page";
+import { getDb, isDatabaseConfigured, schema } from "@/db";
 import { PLATFORM_ROLES, ROLES } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { signInAction } from "./actions";
@@ -44,63 +43,39 @@ async function demoAccounts() {
 
 export default async function LoginPage() {
   const accounts = env.demoMode && process.env.NODE_ENV !== "production" ? await demoAccounts() : [];
-  return (
-    <main className="relative min-h-dvh overflow-hidden bg-paper">
-      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[25rem_1fr] lg:gap-16 lg:px-8 lg:py-12">
-        <div className="space-y-8">
-          <Logo subtitle="Manufacturer, platform & regulator access" />
-          <div>
-            <p className="text-[14px] text-ink-soft">Operations workspace</p>
-            <h1 className="mt-2 text-4xl font-light leading-[1.05] tracking-[-0.04em] text-navy-900">Protect every product from line to shelf.</h1>
-            <p className="mt-3 text-sm leading-6 text-navy-500">Manage production, quality and trust from one secure workspace.</p>
-          </div>
-          <ActionForm action={signInAction} className="space-y-4 rounded-2xl border border-line bg-white p-6 shadow-float">
-            <h2 className="text-lg font-medium text-navy-900">Sign in to Truora</h2>
-            <Field label="Email">
-              <input name="email" type="email" required autoComplete="username" className={inputClass} />
-            </Field>
-            <Field label="Password">
-              <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
-            </Field>
-            <SubmitButton size="lg" className="w-full" pendingText="Signing in…">
-              Sign in
-            </SubmitButton>
-          </ActionForm>
-          <PrototypeNotice />
-        </div>
-        {env.demoMode && (
-          <div>
-            <h2 className="text-sm font-medium text-navy-900">Demo accounts</h2>
-            <p className="mt-1 text-sm text-navy-500">
-              One click signs in as that person. Each account only sees and does what its role and assigned sites allow. The server checks every action.
-            </p>
-            <div className="mt-4 grid gap-4 xl:grid-cols-2">
-              {accounts.map(([group, people]) => (
-                <div key={group} className="rounded-xl border border-line bg-white p-4 shadow-card">
-                  <div className="text-xs font-medium text-navy-400">{group}</div>
-                  <ul className="mt-2 divide-y divide-line">
-                    {people.map((p) => (
-                      <li key={p.email}>
-                        <ActionForm action={signInAction}>
-                          <input type="hidden" name="email" value={p.email} />
-                          <input type="hidden" name="password" value={env.demoPassword} />
-                          <button type="submit" className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2.5 text-left transition hover:bg-navy-50">
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium text-navy-900">{p.name}</span>
-                              <span className="block truncate text-xs text-navy-400">{p.title}</span>
-                            </span>
-                            <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-100">{p.role}</span>
-                          </button>
-                        </ActionForm>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+  const directory = accounts.length ? (
+    <section className="mt-8" aria-labelledby="demo-directory">
+      <div className="flex items-center gap-3 text-[12.5px] text-navy-400">
+        <span className="h-px flex-1 bg-line" aria-hidden />
+        <h2 id="demo-directory" className="font-normal">Demo accounts (development only)</h2>
+        <span className="h-px flex-1 bg-line" aria-hidden />
       </div>
-    </main>
-  );
+      <p className="mt-3 text-[13px] leading-5 text-navy-500">One click signs in as that person. Each account sees only what its role and sites allow.</p>
+      <div className="mt-4 space-y-5">
+        {accounts.map(([group, people]) => (
+          <div key={group}>
+            <div className="text-[12.5px] font-medium text-navy-500">{group}</div>
+            <ul className="mt-1.5 divide-y divide-line border-y border-line">
+              {people.map((p) => (
+                <li key={p.email}>
+                  <ActionForm action={signInAction}>
+                    <input type="hidden" name="email" value={p.email} />
+                    <input type="hidden" name="password" value={env.demoPassword} />
+                    <button type="submit" className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left transition hover:bg-white">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-navy-900">{p.name}</span>
+                        <span className="block truncate text-xs text-navy-400">{p.title}</span>
+                      </span>
+                      <span className="shrink-0 text-xs text-navy-500">{p.role}</span>
+                    </button>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  ) : null;
+  return <AuthPage kind="general" action={signInAction} databaseConfigured={isDatabaseConfigured()} extra={directory} />;
 }

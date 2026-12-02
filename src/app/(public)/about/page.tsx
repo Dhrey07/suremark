@@ -3,11 +3,11 @@ import { Scene } from "@/components/illustrations/scenes";
 import { Reveal } from "@/components/marketing/reveal";
 import { Body, CheckList, Container, DemoBand, H2, H3, Kicker, PageIntro, Section, Statement } from "@/components/site/ui";
 
-export const metadata: Metadata = { title: "About", description: "Why Truora exists and how we approach product trust and transparency." };
+export const metadata: Metadata = { title: "About", description: "Why Suremark exists and how we approach product trust and transparency." };
 
 const PRINCIPLES = [
   { title: "Identity, not certification", body: "A verified identity means a code was issued by the manufacturer and released for sale. We never present it as a statement about quality, safety or regulatory approval." },
-  { title: "Evidence, not verdicts", body: "Unusual verification patterns open cases for people to investigate. Truora does not label a product as fake on its own, and system failures never accuse anyone." },
+  { title: "Evidence, not verdicts", body: "Unusual verification patterns open cases for people to investigate. Suremark does not label a product as fake on its own, and system failures never accuse anyone." },
   { title: "Private by default", body: "Checking a product needs no account, name or phone number. We keep location at state level and store device identifiers in a form that cannot be read back." },
   { title: "Accountable people", body: "Sensitive decisions need two people, and every decision is recorded. Trust in a product starts with trust in the process that made its identity." },
 ];
@@ -17,9 +17,9 @@ export default function AboutPage() {
     <>
       <PageIntro
         crumbs={[{ href: "/", label: "Home" }, { label: "About" }]}
-        kicker="About Truora"
+        kicker="About Suremark"
         title="We help manufacturers make trust part of the product."
-        lead="Truora exists because buyers deserve a reliable way to know what they are holding, and manufacturers deserve to know what happens to their products after they leave the factory."
+        lead="Suremark exists because buyers deserve a reliable way to know what they are holding, and manufacturers deserve to know what happens to their products after they leave the factory."
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name="warehouse" className="h-auto w-full" /></div>}
       />
       <Section tone="white">
@@ -50,11 +50,11 @@ export default function AboutPage() {
         <Container>
           <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
             <Reveal>
-              <Kicker>Working with Truora</Kicker>
+              <Kicker>Working with Suremark</Kicker>
               <H2 className="mt-4">Onboarding is deliberate.</H2>
             </Reveal>
             <Reveal delay={80}>
-              <Body className="text-[1.05rem]">Truora is available to verified organizations by invitation. That is intentional: the value of a verification depends on knowing who issued the identity.</Body>
+              <Body className="text-[1.05rem]">Suremark is available to verified organizations by invitation. That is intentional: the value of a verification depends on knowing who issued the identity.</Body>
               <div className="mt-8">
                 <CheckList items={["You book a demo and tell us about your products", "We verify your organization's legal and regulatory details", "We provision your workspace and invite your first administrator", "Your administrator sets up roles, structure and team members"]} />
               </div>

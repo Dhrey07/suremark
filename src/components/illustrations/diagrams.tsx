@@ -117,7 +117,7 @@ export function PlatformArchitectureDiagram() {
       <div className="grid gap-4 lg:grid-cols-[1fr_auto_1.15fr_auto_1fr] lg:items-stretch">
         {col("Manufacturer workspace", [{ t: "Products and packaging", i: "product" }, { t: "Batches and approvals", i: "layers" }, { t: "Printing and release", i: "printer" }, { t: "People and roles", i: "users" }])}
         <div className="hidden items-center lg:flex" aria-hidden><span className="h-px w-8 bg-line-strong" /></div>
-        {col("Truora identity platform", [{ t: "Product identity registry", i: "fingerprint" }, { t: "Lifecycle and events", i: "activity" }, { t: "Risk signals and cases", i: "alert" }, { t: "Audit trail", i: "audit" }], "navy")}
+        {col("Suremark identity platform", [{ t: "Product identity registry", i: "fingerprint" }, { t: "Lifecycle and events", i: "activity" }, { t: "Risk signals and cases", i: "alert" }, { t: "Audit trail", i: "audit" }], "navy")}
         <div className="hidden items-center lg:flex" aria-hidden><span className="h-px w-8 bg-line-strong" /></div>
         {col("Verification and insight", [{ t: "QR scan", i: "qr" }, { t: "Web code entry", i: "scan" }, { t: "USSD on any phone", i: "phone" }, { t: "Dashboards and reports", i: "chart" }])}
       </div>

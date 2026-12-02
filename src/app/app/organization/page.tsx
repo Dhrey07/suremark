@@ -26,21 +26,20 @@ export default async function CompanyProfilePage() {
         action={can(actor, "team:view") ? <ButtonLink href="/app/organization/members" variant="secondary" icon="users">Team members</ButtonLink> : undefined}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_22rem] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card className="overflow-hidden">
-            <div className="relative flex flex-wrap items-center gap-5 overflow-hidden bg-navy-900 px-6 py-6 text-white">
-              <div className="brand-grid-dark absolute inset-0 opacity-60" aria-hidden />
-              <span className="relative flex size-16 items-center justify-center rounded-xl bg-white/10 font-mono text-lg font-bold text-signal-300 ring-1 ring-white/15">{m.alias}</span>
-              <div className="relative min-w-0">
-                <div className="text-xl font-medium">{m.legalName}</div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-navy-200">
+            <div className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-5 sm:px-6">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-line bg-paper font-mono text-[15px] font-semibold text-navy-800">{m.alias}</span>
+              <div className="min-w-0 flex-1">
+                <div className="text-lg font-medium text-navy-900">{m.legalName}</div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-navy-500">
                   <span>{m.sector}</span>
                   <span aria-hidden>·</span>
                   <span>{stateName(m.hqState)}, {m.country}</span>
                 </div>
               </div>
-              <div className="relative ml-auto"><Badge tone={status ? "green" : "amber"}>{status ? "Active" : m.operationalStatus === "suspended" ? "Suspended" : "Under review"}</Badge></div>
+              <Badge tone={status ? "green" : "amber"}>{status ? "Active" : m.operationalStatus === "suspended" ? "Suspended" : "Under review"}</Badge>
             </div>
             <KeyValueGrid
               items={[
@@ -60,7 +59,7 @@ export default async function CompanyProfilePage() {
 
           {canEdit && (
             <Card>
-              <CardHeader icon="settings" title="Edit company details" description="Legal name, registration number and manufacturer ID are verified by Truora and cannot be changed here." />
+              <CardHeader icon="settings" title="Edit company details" description="Legal name, registration number and manufacturer ID are verified by Suremark and cannot be changed here." />
               <ActionForm action={updateProfileAction} className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
                 <Field label="Trading name"><input name="tradingName" defaultValue={m.tradingName ?? ""} maxLength={180} className={inputClass} /></Field>
                 <Field label="Official email"><input name="officialEmail" type="email" defaultValue={m.officialEmail ?? ""} maxLength={254} className={inputClass} /></Field>
@@ -101,7 +100,7 @@ export default async function CompanyProfilePage() {
             </ul>
           </Card>
           <Card className="p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-navy-900"><Icon name="users" className="size-4 text-brand-600" /> {memberCount} active member{memberCount === 1 ? "" : "s"}</div>
+            <div className="flex items-center gap-2 text-sm font-medium text-navy-900"><Icon name="users" className="size-4 text-brand-600" /> {memberCount} active member{memberCount === 1 ? "" : "s"}</div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {m.emailDomains.length ? m.emailDomains.map((d) => <span key={d} className="rounded-md bg-navy-50 px-2 py-0.5 font-mono text-xs text-navy-600 ring-1 ring-inset ring-line">@{d}</span>) : <span className="text-xs text-navy-400">No approved email domains set.</span>}
             </div>

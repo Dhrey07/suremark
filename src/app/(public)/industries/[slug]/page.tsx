@@ -50,12 +50,12 @@ export default async function IndustryPage({ params }: Props) {
         <Container>
           <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
             <Reveal>
-              <Kicker>How Truora helps</Kicker>
+              <Kicker>How Suremark helps</Kicker>
               <H2 className="mt-4">Built around how these products are made, sold and checked.</H2>
               <Lead className="mt-5">Typical products: {ind.products.toLowerCase()}.</Lead>
             </Reveal>
             <Reveal delay={80}>
-              <CheckList items={ind.howTruoraHelps} />
+              <CheckList items={ind.howWeHelp} />
               <div className="mt-10 border-t border-line-strong pt-6">
                 <div className="text-sm text-ink-soft">Relevant solutions</div>
                 <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">

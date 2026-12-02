@@ -6,7 +6,7 @@ import { ArrowLink, Body, CheckList, Container, DemoBand, H2, H3, Kicker, Lead, 
 
 export const metadata: Metadata = {
   title: "Platform",
-  description: "How Truora connects product identities, batches, serialized units, verification and traceability in one manufacturer workspace.",
+  description: "How Suremark connects product identities, batches, serialized units, verification and traceability in one manufacturer workspace.",
 };
 
 const CAPABILITIES = [
@@ -25,9 +25,9 @@ export default function PlatformPage() {
     <>
       <PageIntro
         crumbs={[{ href: "/", label: "Home" }, { label: "Platform" }]}
-        kicker="The Truora platform"
+        kicker="The Suremark platform"
         title="A connected platform for product identity and traceability."
-        lead="Truora links every physical unit to a permanent digital identity, controls how those identities are issued, and records what happens to them from the production line to the moment a buyer checks a pack."
+        lead="Suremark links every physical unit to a permanent digital identity, controls how those identities are issued, and records what happens to them from the production line to the moment a buyer checks a pack."
         actions={<><PrimaryLink href="/book-a-demo">Book a demo</PrimaryLink><SecondaryLink href="/technology">How it works technically</SecondaryLink></>}
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name="conveyor" className="h-auto w-full" /></div>}
       />
@@ -37,7 +37,7 @@ export default function PlatformPage() {
           <Reveal className="max-w-2xl">
             <Kicker>Product, batch and unit</Kicker>
             <H2 className="mt-4">The structure behind every identity.</H2>
-            <Lead className="mt-5">A product is what you sell. A batch is one production run of that product. A unit is a single physical item from that batch, with its own identity. Truora keeps these relationships explicit, so a verification always knows exactly what it is looking at.</Lead>
+            <Lead className="mt-5">A product is what you sell. A batch is one production run of that product. A unit is a single physical item from that batch, with its own identity. Suremark keeps these relationships explicit, so a verification always knows exactly what it is looking at.</Lead>
           </Reveal>
           <Reveal className="mt-14" delay={80}><ProductHierarchyDiagram /></Reveal>
         </Container>
@@ -110,7 +110,7 @@ export default function PlatformPage() {
         <Container>
           <SplitRow kicker="Auditability and reporting" title="An answer for every question, months later.">
             <div className="space-y-6">
-              <Body className="text-[1.05rem]">Every action in Truora, including refused ones, is written to a history that cannot be edited: who did it, when, and to which record. Batch pages show their full activity, and each organization has its own audit log.</Body>
+              <Body className="text-[1.05rem]">Every action in Suremark, including refused ones, is written to a history that cannot be edited: who did it, when, and to which record. Batch pages show their full activity, and each organization has its own audit log.</Body>
               <Body className="text-[1.05rem]">Dashboards summarize verification activity over time, the results buyers were shown and where checks happen, so operational and compliance teams work from the same facts.</Body>
             </div>
           </SplitRow>

@@ -12,7 +12,7 @@ export function PermissionPicker({ selected, grantable }: { selected: string[]; 
         <fieldset key={g.key} className="rounded-xl border border-line">
           <legend className="sr-only">{g.label}</legend>
           <div className="border-b border-line bg-navy-50/50 px-4 py-2.5">
-            <div className="text-[13px] font-semibold text-navy-900">{g.label}</div>
+            <div className="text-[13px] font-medium text-navy-900">{g.label}</div>
             <div className="text-xs text-navy-400">{g.description}</div>
           </div>
           <div className="divide-y divide-line">

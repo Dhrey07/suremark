@@ -22,8 +22,8 @@ export default async function BatchGroupPage({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeader eyebrow={<Link href="/app/batches">Production runs</Link>} title="Multi-batch production plan" description={`${first.product.brand} ${first.product.variant || first.product.name} · ${first.factory.name} · ${first.line.name}`} />
-      <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        {[['Batches', group.rows.length], ['Planned cartons', totalCartons], ['Carton identities', createdCartons], ['Unit identities', issued || `0 / ${totalPlanned}`]].map(([label, value]) => <Card key={String(label)} className="p-4"><div className="text-xs font-medium uppercase tracking-wide text-navy-400">{label}</div><div className="mt-1 text-2xl font-bold tabular text-navy-950">{typeof value === 'number' ? value.toLocaleString() : value}</div></Card>)}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[['Batches', group.rows.length], ['Planned cartons', totalCartons], ['Carton identities', createdCartons], ['Unit identities', issued || `0 / ${totalPlanned}`]].map(([label, value]) => <Card key={String(label)} className="p-4"><div className="text-xs font-medium text-navy-400">{label}</div><div className="mt-1 text-2xl font-light tabular tracking-[-0.02em] text-navy-900">{typeof value === 'number' ? value.toLocaleString() : value}</div></Card>)}
       </div>
       <Notice tone="blue" title="Controlled issuance">
         Carton and unit identities are generated only after an independent factory manager approves each request. Carton codes are distinct from consumer unit codes.

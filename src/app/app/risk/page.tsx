@@ -46,8 +46,7 @@ export default async function RiskPage() {
       ) : (
         <div className="space-y-4">
           {cases.map(({ c, lot, product }) => (
-            <Card key={c.id} className={`relative overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7 ${c.status === "closed" ? "opacity-80" : ""}`}>
-              <span className={`absolute inset-y-0 left-0 w-1 ${c.severity === "high" ? "bg-red-500" : c.severity === "medium" ? "bg-amber-500" : "bg-navy-200"}`} aria-hidden />
+            <Card key={c.id} className={`p-5 sm:p-6 ${c.status === "closed" ? "opacity-80" : ""}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <Severity level={c.severity} />
                 <span className="font-medium text-navy-900">{riskKindLabel(c.kind)}</span>

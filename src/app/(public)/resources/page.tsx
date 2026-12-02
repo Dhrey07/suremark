@@ -18,7 +18,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
         crumbs={[{ href: "/", label: "Home" }, { label: "Resources" }]}
         kicker="Resource centre"
         title="Guides to product identity and trust."
-        lead="Practical explanations of how authentication, serialization and traceability work, written by the Truora team. No jargon for its own sake, and no invented numbers."
+        lead="Practical explanations of how authentication, serialization and traceability work, written by the Suremark team. No jargon for its own sake, and no invented numbers."
       />
       <Section tone="white">
         <Container>

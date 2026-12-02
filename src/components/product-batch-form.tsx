@@ -27,8 +27,8 @@ export function ProductBatchForm({
       <input type="hidden" name="productId" value={product.id} />
       <input type="hidden" name="packagingVersionId" value={packaging.id} />
       <div className="sm:col-span-2 rounded-xl bg-brand-50 p-4">
-        <div className="text-xs font-semibold uppercase tracking-[.14em] text-navy-400">Selected product</div>
-        <div className="mt-1 text-lg font-semibold text-navy-900">{product.name}</div>
+        <div className="text-xs font-medium text-navy-400">Selected product</div>
+        <div className="mt-1 text-lg font-medium text-navy-900">{product.name}</div>
         <div className="mt-1 font-mono text-sm text-navy-500">{product.manufacturerPrefix} / {product.alias} · packaging v{packaging.version}</div>
       </div>
       <div className="sm:col-span-2"><Field label="Factory & production line"><select name="lineId" required className={inputClass}>{lines.map((line) => <option key={line.id} value={line.id}>{line.label}</option>)}</select></Field></div>

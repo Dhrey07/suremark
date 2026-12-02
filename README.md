@@ -1,4 +1,4 @@
-# Truora: product authentication platform (pitch prototype)
+# Suremark: product authentication platform (pitch prototype)
 
 Unit-level product identity for regulated goods. Manufacturers issue a unique identity, never reused, for every physical pack; consumers check it by **QR scan, a 16-digit code on the web, or USSD**, with no app and no scratch panel. A regulator gets a read-only national view.
 

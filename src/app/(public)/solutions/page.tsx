@@ -6,7 +6,7 @@ import { Reveal } from "@/components/marketing/reveal";
 import { Body, Container, DemoBand, H2, H3, PageIntro, Section } from "@/components/site/ui";
 import { SOLUTIONS } from "@/content/site";
 
-export const metadata: Metadata = { title: "Solutions", description: "The business problems Truora addresses: authentication, serialization, traceability, brand protection, batch management and digital product records." };
+export const metadata: Metadata = { title: "Solutions", description: "The business problems Suremark addresses: authentication, serialization, traceability, brand protection, batch management and digital product records." };
 
 export default function SolutionsPage() {
   return (
@@ -15,7 +15,7 @@ export default function SolutionsPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Solutions" }]}
         kicker="Solutions"
         title="Solve the problems that erode trust in your products."
-        lead="Counterfeits, diversion, uncontrolled labelling and scattered product information all have the same root cause: products without verifiable identities. Truora addresses each of them from one platform."
+        lead="Counterfeits, diversion, uncontrolled labelling and scattered product information all have the same root cause: products without verifiable identities. Suremark addresses each of them from one platform."
       />
       <Section tone="white">
         <Container>

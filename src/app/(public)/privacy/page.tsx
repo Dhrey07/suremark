@@ -41,7 +41,7 @@ const SECTIONS: { icon: IconName; title: string; body: React.ReactNode }[] = [
   {
     icon: "users",
     title: "Business accounts",
-    body: <>Manufacturer, platform and regulator users sign in with a work email. Their actions inside Truora are recorded for accountability.</>,
+    body: <>Manufacturer, platform and regulator users sign in with a work email. Their actions inside Suremark are recorded for accountability.</>,
   },
 ];
 
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         </div>
         <h1 className="mt-3 text-[clamp(2.2rem,5vw,3.2rem)] font-light leading-[1.03] tracking-[-0.04em] text-navy-900">What a verification check records.</h1>
         <p className="mt-4 text-[15px] leading-7 text-navy-500">
-          Truora is designed so anyone can check a product without giving up personal information. This page summarizes how this prototype handles data; it is not a substitute for the formal privacy policy a production deployment would publish.
+          Suremark is designed so anyone can check a product without giving up personal information. This page summarizes how this prototype handles data; it is not a substitute for the formal privacy policy a production deployment would publish.
         </p>
         <div className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
           {SECTIONS.map((s) => (

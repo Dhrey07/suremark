@@ -11,7 +11,7 @@ export default async function NotificationsPage() {
   const notifications = await listNotifications(actor);
   const hasUnread = notifications.some((n) => !n.readAt);
   return <>
-    <PageHeader eyebrow="Organization" title="Notifications" description="Operational events delivered to you from real workflow changes." action={hasUnread ? <ActionForm action={markAllNotificationsReadAction}><SubmitButton variant="secondary" size="sm">Mark all read</SubmitButton></ActionForm> : undefined} />
+    <PageHeader eyebrow="Organization" title="Notifications" description="Updates about approvals, batches and your organization." action={hasUnread ? <ActionForm action={markAllNotificationsReadAction}><SubmitButton variant="secondary" size="sm">Mark all read</SubmitButton></ActionForm> : undefined} />
     <Card>
       {notifications.length === 0 ? <EmptyState icon="bell" title="You're all caught up">No notifications yet.</EmptyState> : <ul className="divide-y divide-navy-100">
         {notifications.map((n) => <li key={n.id} className={`relative flex flex-wrap items-start justify-between gap-3 p-5 sm:px-6 ${!n.readAt ? "bg-brand-50/40" : ""}`}>

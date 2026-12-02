@@ -46,8 +46,8 @@ export default async function SolutionPage({ params }: Props) {
         <Container>
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
             <Reveal>
-              <Kicker>How Truora addresses it</Kicker>
-              <H2 className="mt-4">What changes with Truora.</H2>
+              <Kicker>How Suremark addresses it</Kicker>
+              <H2 className="mt-4">What changes with Suremark.</H2>
             </Reveal>
             <Reveal delay={80}><NumberedList items={s.approach} /></Reveal>
           </div>
@@ -62,7 +62,7 @@ export default async function SolutionPage({ params }: Props) {
               <div className="mt-6"><CheckList items={s.gains} /></div>
             </Reveal>
             <Reveal delay={80}>
-              <Kicker>Where it lives in Truora</Kicker>
+              <Kicker>Where it lives in Suremark</Kicker>
               <H3 className="mt-4 text-[1.6rem] font-light">Available in the platform today.</H3>
               <div className="mt-6"><CheckList items={s.inPlatform} /></div>
             </Reveal>

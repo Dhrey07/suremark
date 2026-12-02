@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Drawer } from "@/components/drawer";
 import { Icon } from "@/components/icons";
-import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, Field, inputClass, Notice, PageHeader, Table, Td, type Tone } from "@/components/ui";
+import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, Field, inputClass, Notice, PageHeader, Table, Td, type Tone, StatStrip } from "@/components/ui";
 import { can, ROLES } from "@/lib/authz";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { emailConfigured } from "@/lib/email";
@@ -39,28 +39,21 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       <PageHeader
         eyebrow="Organization"
         title="Team members"
-        description="Bring your organization onto Truora. Invite employees, assign responsibilities, and manage access from one place."
+        description="Bring your organization onto Suremark. Invite employees, assign responsibilities, and manage access from one place."
         action={canInvite && <ButtonLink href="?invite=1" scroll={false} icon="plus">Invite member</ButtonLink>}
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {[
-          ["Active members", members.filter((x) => x.status === "active").length, "users"],
-          ["Pending invitations", invitations.filter((i) => i.status === "pending").length, "clock"],
-          ["Suspended", members.filter((x) => x.status === "suspended").length, "lock"],
-        ].map(([label, value, icon]) => (
-          <div key={label as string} className="flex items-center gap-4 rounded-xl border border-line bg-white px-5 py-4 shadow-card">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon name={icon as "users"} className="size-5" /></span>
-            <div>
-              <div className="tabular text-2xl font-medium tracking-[-0.03em] text-navy-900">{value as number}</div>
-              <div className="text-xs text-navy-400">{label as string}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: "Active members", value: members.filter((x) => x.status === "active").length },
+          { label: "Pending invitations", value: invitations.filter((i) => i.status === "pending").length },
+          { label: "Suspended", value: members.filter((x) => x.status === "suspended").length },
+        ]}
+      />
 
       <Card>
-        <CardHeader icon="users" title="Members" description={`Everyone who belongs to ${m.legalName} on Truora`} />
+        <CardHeader icon="users" title="Members" description={`Everyone who belongs to ${m.legalName} on Suremark`} />
         {members.length === 0 ? (
           <EmptyState icon="users">No members yet.</EmptyState>
         ) : (
@@ -88,11 +81,11 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                   <Td className="whitespace-nowrap text-navy-500">{mem.lastActive ? formatDateTime(new Date(mem.lastActive)) : "Never"}</Td>
                   <Td>
                     {canManage && !mem.isSelf && (
-                      <details className="relative">
+                      <details className="relative sm:inline-block">
                         <summary className={`${buttonClass("ghost", "sm")} cursor-pointer list-none`} aria-label={`Manage ${mem.name}`}>
                           Manage <Icon name="chevronDown" className="size-3.5" />
                         </summary>
-                        <div className="absolute right-0 z-20 mt-2 w-80 space-y-4 rounded-xl border border-line bg-white p-4 text-left shadow-float">
+                        <div className="z-20 mt-2 space-y-4 rounded-xl border border-line bg-white p-4 text-left max-sm:w-full max-sm:bg-paper/60 sm:absolute sm:right-0 sm:w-80 sm:shadow-float">
                           <ActionForm action={changeMemberRoleAction} className="space-y-2">
                             <input type="hidden" name="membershipId" value={mem.id} />
                             <Field label="Change role">
@@ -117,8 +110,8 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                             <ActionForm action={setMemberStatusAction} className="space-y-2">
                               <input type="hidden" name="membershipId" value={mem.id} />
                               <input type="hidden" name="status" value="removed" />
-                              <label className="flex items-start gap-2 text-xs leading-5 text-navy-600">
-                                <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 size-4 rounded border-line-strong" />
+                              <label className="flex min-h-11 items-start gap-2.5 py-1 text-xs leading-5 text-navy-600">
+                                <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 size-4 shrink-0 rounded border-line-strong" />
                                 Remove {mem.name} from the organization. Their history stays in the audit log.
                               </label>
                               <SubmitButton variant="danger" size="sm" pendingText="Removing…">Remove member</SubmitButton>
@@ -154,7 +147,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                     {live && i.deliveryStatus !== "sent" && <div className="mt-1 text-[11px] text-amber-700">{i.deliveryStatus === "failed" ? "Email failed" : "Link shared manually"}</div>}
                   </Td>
                   <Td className="whitespace-nowrap text-navy-500">{formatDate(i.expiresAt)}</Td>
-                  <Td className="text-navy-500">{i.invitedByName ?? "Truora"}</Td>
+                  <Td className="text-navy-500">{i.invitedByName ?? "Suremark"}</Td>
                   <Td>
                     {canInvite && live && (
                       <div className="flex flex-wrap justify-end gap-1">

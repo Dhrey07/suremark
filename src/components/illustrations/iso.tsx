@@ -1,5 +1,5 @@
 /**
- * Truora isometric illustration kit.
+ * Suremark isometric illustration kit.
  * A small set of architectural primitives (boxes, roofs, cylinders, labels) drawn in a light,
  * neutral palette with hairline outlines. Pure functions returning SVG, so scenes render on the
  * server and stay crisp at any size.

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Drawer } from "@/components/drawer";
-import { Icon } from "@/components/icons";
 import { PermissionPicker } from "@/components/permission-picker";
 import { Badge, ButtonLink, buttonClass, Card, EmptyState, Field, FormSection, inputClass, Notice, PageHeader } from "@/components/ui";
 import { can, memberPermissions } from "@/lib/authz";
@@ -47,7 +46,7 @@ function RoleForm({ role, roles, grantable, defaultParent }: { role?: Role; role
           </Field>
         )}
       </FormSection>
-      <FormSection title="Permissions" description="Choose exactly what people in this role can do in Truora.">
+      <FormSection title="Permissions" description="Choose exactly what people in this role can do in Suremark.">
         <PermissionPicker selected={role?.permissions ?? []} grantable={grantable} />
       </FormSection>
       <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2 border-t border-line bg-white/95 px-6 py-4 backdrop-blur">
@@ -91,12 +90,9 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
             const parent = r.parentRoleId ? byId.get(r.parentRoleId) : null;
             const activeMembers = r.members.filter((m) => m.status === "active").length;
             return (
-              <Card key={r.id} className="group flex flex-col p-5 transition hover:border-brand-200 hover:shadow-raised">
+              <Card key={r.id} className="group flex flex-col p-5 transition-colors hover:border-line-strong">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${r.isRoot ? "bg-navy-900 text-signal-300" : "bg-brand-50 text-brand-600"}`}>
-                      <Icon name={r.isRoot ? "building" : "users"} className="size-5" />
-                    </span>
                     <div className="min-w-0">
                       <h2 className="truncate text-base font-medium text-navy-900">{r.name}</h2>
                       <div className="mt-0.5 text-xs text-navy-400">{[r.department, r.designation].filter(Boolean).join(" · ") || "No department set"}</div>
@@ -106,9 +102,9 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
                 </div>
                 {r.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-navy-500">{r.description}</p>}
                 <div className="mb-5" />
-                <dl className="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-navy-50/60 p-3 text-xs">
-                  <div><dt className="text-navy-400">Members</dt><dd className="tabular mt-0.5 font-semibold text-navy-900">{activeMembers}{r.pendingInvites ? <span className="font-normal text-navy-400"> +{r.pendingInvites} invited</span> : null}</dd></div>
-                  <div className="col-span-2 min-w-0"><dt className="text-navy-400">Reports to</dt><dd className="mt-0.5 truncate font-semibold text-navy-900">{r.isRoot ? "Top of organization" : parent?.name ?? "Not placed yet"}</dd></div>
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-y border-line py-3 text-xs">
+                  <div><dt className="text-navy-400">Members</dt><dd className="tabular mt-0.5 font-medium text-navy-900">{activeMembers}{r.pendingInvites ? <span className="font-normal text-navy-400"> +{r.pendingInvites} invited</span> : null}</dd></div>
+                  <div className="col-span-2 min-w-0"><dt className="text-navy-400">Reports to</dt><dd className="mt-0.5 truncate font-medium text-navy-900">{r.isRoot ? "Top of organization" : parent?.name ?? "Not placed yet"}</dd></div>
                 </dl>
                 <div className="mt-4">
                   <div className="text-xs font-medium text-navy-400">Permissions · {r.permissions.length}</div>
@@ -126,7 +122,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
                       {!r.isRoot && (
                         <details className="relative">
                           <summary className={`${buttonClass("ghost", "sm")} cursor-pointer list-none`}>Archive</summary>
-                          <div className="absolute right-0 z-20 mt-2 w-72 rounded-xl border border-line bg-white p-4 shadow-float">
+                          <div className="fixed inset-x-4 bottom-[calc(var(--app-bottom-nav,0px)+1rem)] z-40 rounded-xl border border-line bg-white p-4 shadow-float sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:z-20 sm:mt-2 sm:w-72">
                             <p className="text-sm leading-6 text-navy-700">Archive <b>{r.name}</b>? Roles that report to it move up to {parent?.name ?? "the unplaced list"}. Members must be reassigned first.</p>
                             <ActionForm action={archiveRoleAction} className="mt-3">
                               <input type="hidden" name="roleId" value={r.id} />

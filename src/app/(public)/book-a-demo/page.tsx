@@ -6,7 +6,7 @@ import { INDUSTRIES } from "@/content/site";
 import { COMPANY_SIZES, DEMO_OBJECTIVES } from "@/lib/services/organization";
 import { submitDemoRequestAction } from "./actions";
 
-export const metadata: Metadata = { title: "Book a demo", description: "Talk to the Truora team about product authentication, serialization and traceability for your products." };
+export const metadata: Metadata = { title: "Book a demo", description: "Talk to the Suremark team about product authentication, serialization and traceability for your products." };
 
 const STEPS = [
   { title: "We get in touch", body: "A member of our team contacts you to understand your products, markets and goals." },
@@ -24,7 +24,7 @@ export default function BookADemoPage() {
           <div>
             <Kicker>Book a demo</Kicker>
             <H1 className="mt-5">Let&apos;s talk about your products.</H1>
-            <Lead className="mt-6">Truora is available to verified organizations by invitation. Tell us a little about your organization and what you want to achieve, and we will arrange a demo.</Lead>
+            <Lead className="mt-6">Suremark is available to verified organizations by invitation. Tell us a little about your organization and what you want to achieve, and we will arrange a demo.</Lead>
             <ol className="mt-12 divide-y divide-line border-y border-line">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="grid grid-cols-[2.5rem_1fr] gap-4 py-5">
@@ -36,7 +36,7 @@ export default function BookADemoPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-6 text-[13.5px] leading-6 text-ink-soft">Already a Truora customer? Sign in with your company account, or ask your administrator for an invitation.</p>
+            <p className="mt-6 text-[13.5px] leading-6 text-ink-soft">Already a Suremark customer? Sign in with your company account, or ask your administrator for an invitation.</p>
           </div>
           <div className="rounded-xl border border-line bg-white p-6 sm:p-9">
             <ActionForm action={submitDemoRequestAction} resetOnSuccess className="grid gap-5 sm:grid-cols-2">

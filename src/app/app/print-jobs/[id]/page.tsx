@@ -53,7 +53,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
         action={<Link href={`/app/batches/${batch.id}`} className={buttonClass("secondary", "sm")}>View batch</Link>}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           {job.status === "completed" ? (
             <Notice tone="green" title="Run finished">
@@ -141,7 +141,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
                     <span className={cx("size-2.5 rounded-sm", CELL[s.key])} aria-hidden />
                     <span className="text-sm font-medium text-navy-700">{s.label}</span>
                   </div>
-                  <div className="tabular mt-1 text-xl font-semibold text-navy-900">{d.counts[s.key].toLocaleString()}</div>
+                  <div className="tabular mt-1 text-xl font-medium text-navy-900">{d.counts[s.key].toLocaleString()}</div>
                 </div>
               ))}
             </div>

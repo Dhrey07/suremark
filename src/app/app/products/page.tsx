@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Icon } from "@/components/icons";
-import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, Field, FormSection, inputClass, PageHeader, Table, Td } from "@/components/ui";
+import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, Field, FormSection, inputClass, PageHeader, Table, Td, StatStrip } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { can } from "@/lib/authz";
 import { formatDate } from "@/lib/dates";
@@ -38,21 +38,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         action={canManage ? <ButtonLink href="#add-product" icon="plus">Add product</ButtonLink> : undefined}
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {[
-          ["Registered variants", products.length, "product"],
-          ["Approved for production", products.filter((p) => p.status === "approved").length, "check"],
-          ["Awaiting platform review", products.filter((p) => p.status === "pending").length, "clock"],
-        ].map(([label, value, icon]) => (
-          <div key={label as string} className="flex items-center gap-4 rounded-xl border border-line bg-white px-5 py-4 shadow-card">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon name={icon as "product"} className="size-5" /></span>
-            <div>
-              <div className="tabular text-2xl font-medium tracking-[-0.03em] text-navy-900">{value as number}</div>
-              <div className="text-xs text-navy-400">{label as string}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: "Registered variants", value: products.length },
+          { label: "Approved for production", value: products.filter((p) => p.status === "approved").length },
+          { label: "Awaiting platform review", value: products.filter((p) => p.status === "pending").length },
+        ]}
+      />
 
       <Card>
         <form className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4 sm:px-6">
@@ -75,25 +68,24 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         ) : rows.length === 0 ? (
           <EmptyState icon="search">No products match these filters.</EmptyState>
         ) : (
-          <Table head={["Product", "Product code", "Family", "Packaging", "Batches", "Status", "Registered", ""]}>
+          <Table head={["Product", "Family", "Packaging", "Batches", "Status", "Registered", ""]}>
             {rows.map((p) => {
               const packaging = packagingByProduct.get(p.id);
               return (
                 <tr key={p.id}>
                   <Td>
-                    <Link href={`/app/products/${p.id}`} className="group flex min-w-64 items-center gap-3.5">
+                    <Link href={`/app/products/${p.id}`} className="group flex items-center gap-3.5 sm:min-w-56">
                       {p.imageUrl ? (
                         <img src={p.imageUrl} alt="" className="size-11 rounded-xl border border-line object-cover" />
                       ) : (
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 font-mono text-[11px] font-bold text-signal-300">{p.alias}</span>
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 font-mono text-[11px] font-semibold text-signal-300">{p.alias}</span>
                       )}
                       <span className="min-w-0">
-                        <span className="block font-semibold text-navy-900 group-hover:text-brand-700">{p.name}</span>
-                        <span className="block text-xs text-navy-400">{p.nafdacRegNo ?? "Registration not submitted"}{p.regulatorySimulated ? " · simulated" : ""}</span>
+                        <span className="block font-medium text-navy-900 group-hover:text-brand-700">{p.name}</span>
+                        <span className="block text-xs text-navy-400"><span className="font-mono font-semibold text-navy-600">{p.alias}</span> · {p.nafdacRegNo ?? "Registration not submitted"}{p.regulatorySimulated ? " · simulated" : ""}</span>
                       </span>
                     </Link>
                   </Td>
-                  <Td className="font-mono text-[13px] font-semibold text-navy-900">{p.alias}</Td>
                   <Td>{p.brand}<div className="text-xs text-navy-400">{p.variant || p.strength}</div></Td>
                   <Td className="whitespace-nowrap">{packaging ? `${packaging.unitsPerCarton} ${packaging.unitType}s / carton` : p.packSize}</Td>
                   <Td className="tabular">{(batchCount.get(p.alias) ?? 0).toLocaleString()}</Td>
@@ -116,7 +108,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         )}
       </Card>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_22rem] [&>*]:min-w-0">
         {canManage ? (
           <Card id="add-product" className="scroll-mt-24">
             <CardHeader icon="plus" title="Add a product variant" description="The product code is assigned automatically and cannot be changed later." />
@@ -153,7 +145,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <div className="sm:col-span-2"><Field label="Manufacturing requirements (optional)"><input name="manufacturingRequirements" className={inputClass} placeholder="Cold-fill line; food-grade PET" /></Field></div>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/70 p-4 sm:col-span-2 lg:col-span-3">
                 <div>
-                  <div className="font-semibold text-navy-900">Ready for review</div>
+                  <div className="font-medium text-navy-900">Ready for review</div>
                   <div className="text-sm text-navy-500">A permanent product code and packaging version will be created together.</div>
                 </div>
                 <SubmitButton pendingText="Registering product…">Register product</SubmitButton>

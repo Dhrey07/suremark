@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Truora design tokens.
+ * Suremark design tokens.
  * One palette, one type system and one motion vocabulary shared by the public site,
  * the consumer verification flow and the authenticated workspaces.
  */
@@ -72,6 +72,14 @@
     from { opacity: 0; transform: translate3d(0, 18px, 0); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
   @keyframes fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -126,6 +134,7 @@
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     font-weight: 400;
+    overflow-wrap: break-word;
   }
 
   ::selection {
@@ -218,6 +227,76 @@
 .scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe-area helpers for notched phones (viewport-fit=cover). */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/*
+ * Responsive data tables. Below 640px every row of a `.table-stack` becomes a stacked record:
+ * the first cell is the record title and every other cell shows its column label beside the
+ * value (labels are added on the server from the table head, so there is no layout shift).
+ */
+@media (max-width: 639.98px) {
+  /* Column names move into each cell (data-label), so the header row is not needed. */
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr {
+    display: block;
+    width: 100%;
+  }
+  .table-stack tr {
+    padding: 0.875rem 1.25rem;
+  }
+  .table-stack td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    padding: 0.3rem 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    letter-spacing: normal;
+    font-size: 12.5px;
+    line-height: 1.25rem;
+    color: var(--color-navy-400);
+  }
+  .table-stack td:first-child,
+  .table-stack td[data-label=""] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-stack td:first-child::before,
+  .table-stack td[data-label=""]::before {
+    display: none;
+  }
+  .table-stack td:first-child {
+    padding-bottom: 0.45rem !important;
+    font-weight: 500;
+    color: var(--color-navy-900);
+  }
+  .table-stack td[data-label=""] {
+    padding-top: 0.6rem !important;
+  }
+  .table-stack td[colspan] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

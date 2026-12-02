@@ -27,7 +27,7 @@ export default async function NewBatchPage() {
     <>
       <PageHeader eyebrow="Operations · Serialization" title="Set up a production run" description="Add the production details now. Product codes are requested separately and require another person’s approval." />
       <div className="mb-6"><SerializationSteps current={0} /></div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] [&>*]:min-w-0">
       <Card className="p-5 sm:p-7">
         {options.length && myLines.length ? <BatchPlanForm action={createBatchSetAction} options={options} lines={myLines.map((l) => ({ id: l.id, label: `${l.factoryName}, ${l.name}` }))} today={today} lotSuggestion={lotSuggestion} /> : <Notice tone="amber" title="Setup required">Approve a product with an active packaging version and add a production line before creating a run.</Notice>}
       </Card>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BarList, SegmentMeter, StackedDaily } from "@/components/charts";
 import { Icon } from "@/components/icons";
 import { BatchStatus, UNIT_STATES } from "@/components/status";
-import { Card, CardHeader, cx, EmptyState, MetricCard, PageHeader, Table, Td } from "@/components/ui";
+import { Card, CardHeader, cx, EmptyState, PageHeader, StatStrip, Table, Td } from "@/components/ui";
 import { can, ROLES } from "@/lib/authz";
 import { DASHBOARD_RANGES, parseRange, verificationActivity } from "@/lib/dashboard";
 import { formatDate } from "@/lib/dates";
@@ -68,12 +68,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         eyebrow={m.manufacturerName}
-        title={`Good to see you, ${actor.name.split(" ")[0]}.`}
-        description={`${m.orgRole?.name ?? m.roles.map((r) => ROLES[r]?.label ?? r).join(", ")} · Your workspace reflects your role and assigned sites.`}
+        title="Dashboard"
+        description={`${actor.name} · ${m.orgRole?.name ?? m.roles.map((r) => ROLES[r]?.label ?? r).join(", ")}. Figures cover the sites you are assigned to.`}
         action={
-          <div className="flex rounded-xl border border-line bg-white p-1 shadow-card" role="group" aria-label="Time range">
+          <div className="grid w-full grid-cols-3 rounded-lg border border-line bg-white p-0.5 sm:flex sm:w-auto" role="group" aria-label="Time range">
             {DASHBOARD_RANGES.map((r) => (
-              <Link key={r} href={`?range=${r}`} scroll={false} aria-current={r === range ? "true" : undefined} className={cx("rounded-lg px-3 py-1.5 text-[13px] font-medium transition", r === range ? "bg-navy-900 text-white" : "text-navy-500 hover:text-navy-900")}>
+              <Link key={r} href={`?range=${r}`} scroll={false} aria-current={r === range ? "true" : undefined} className={cx("flex min-h-10 items-center justify-center rounded-md px-3 text-[13px] font-medium transition sm:min-h-8", r === range ? "bg-navy-900 text-white" : "text-navy-500 hover:text-navy-900")}>
                 {r} days
               </Link>
             ))}
@@ -82,30 +82,27 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       />
 
       {sp.welcome === "1" && (
-        <div role="status" className="mb-6 flex animate-fade-up items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
-          <span className="flex size-10 shrink-0 animate-pop items-center justify-center rounded-full bg-emerald-600 text-white"><Icon name="check" className="size-5" strokeWidth={2.4} /></span>
+        <div role="status" className="mb-6 flex animate-fade-up items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+          <Icon name="check" className="mt-0.5 size-5 shrink-0 text-emerald-700" strokeWidth={2.2} />
           <div>
-            <div className="font-semibold text-emerald-900">Welcome to {m.manufacturerName} on Truora.</div>
-            <div className="text-sm text-emerald-800">Your account is active{m.orgRole ? ` as ${m.orgRole.name}` : ""}. Everything you see is scoped to your organization and your role.</div>
+            <div className="font-medium text-emerald-900">Welcome to {m.manufacturerName} on Suremark</div>
+            <div className="mt-0.5 text-sm text-emerald-800">Your account is active{m.orgRole ? ` as ${m.orgRole.name}` : ""}. Everything you see is scoped to your organization and your role.</div>
           </div>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard tone="dark" icon="shield" label="Units protected in market" value={(overview.units.ACTIVE ?? 0).toLocaleString()} hint={<><span className="font-semibold text-signal-300">{checks30.toLocaleString()}</span> consumer checks in the last 30 days</>} />
-        <MetricCard icon="product" label="Registered products" value={catalog.products.length.toLocaleString()} hint={`${catalog.products.filter((p) => p.status === "approved").length} approved for production`} href="/app/products" />
-        <MetricCard icon="layers" label="Active batches" value={activeBatches.toLocaleString()} hint={`${all.length.toLocaleString()} batches in your scope`} href={can(actor, "batch:view") ? "/app/batches" : undefined} />
-        <MetricCard icon="qr" label="Serialized unit identities" value={totalUnits.toLocaleString()} hint="Issued across all lifecycle states" />
-      </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <MetricCard icon="check" label={`Authenticated checks · ${range}d`} value={activity.totals.authenticated.toLocaleString()} hint={rangeTotal ? `${Math.round((activity.totals.authenticated / rangeTotal) * 100)}% of all checks` : "No checks recorded in this range"} />
-        <MetricCard icon="alert" label={`Warning results · ${range}d`} value={activity.totals.warnings.toLocaleString()} hint="Copied, unreleased, recalled, expired or unverifiable" />
-        <MetricCard icon="flag" label="Open security cases" value={overview.openRisk.toLocaleString()} hint={overview.openRisk ? "Review and assign next steps" : "No unresolved cases"} href={can(actor, "risk:manage") ? "/app/risk" : undefined} />
-      </div>
+      <StatStrip
+        items={[
+          { label: "Units active in market", value: (overview.units.ACTIVE ?? 0).toLocaleString(), hint: `${checks30.toLocaleString()} consumer checks in 30 days` },
+          { label: "Registered products", value: catalog.products.length.toLocaleString(), hint: `${catalog.products.filter((p) => p.status === "approved").length} approved for production`, href: "/app/products" },
+          { label: "Active batches", value: activeBatches.toLocaleString(), hint: `${all.length.toLocaleString()} batches in your scope`, href: can(actor, "batch:view") ? "/app/batches" : undefined },
+          { label: "Open security cases", value: overview.openRisk.toLocaleString(), hint: overview.openRisk ? "Review and assign next steps" : "No unresolved cases", href: can(actor, "risk:manage") ? "/app/risk" : undefined },
+        ]}
+      />
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-8 grid gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Card>
-          <CardHeader icon="activity" title="Verification activity" description={`Consumer checks per day across QR, web and USSD · last ${range} days, West Africa Time`} />
+          <CardHeader icon="activity" title="Verification activity" description={rangeTotal ? `${activity.totals.authenticated.toLocaleString()} authenticated and ${activity.totals.warnings.toLocaleString()} warning results in the last ${range} days (${Math.round((activity.totals.authenticated / rangeTotal) * 100)}% authenticated). QR, web and USSD, West Africa Time.` : `QR, web and USSD checks over the last ${range} days.`} />
           <div className="p-5 sm:p-6">
             {rangeTotal === 0 ? (
               <EmptyState icon="activity" title="No checks yet">Verification results appear here once consumers scan or enter codes from released batches.</EmptyState>
@@ -122,7 +119,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.6fr]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="approvals" title="Needs your action" description={todo.length ? `${todo.length} open item${todo.length === 1 ? "" : "s"}` : undefined} />
           {todo.length === 0 ? (

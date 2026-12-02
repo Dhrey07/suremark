@@ -92,7 +92,7 @@ export default async function DemoPacksPage() {
             sample={d.clone}
             url={qr(d.clone)}
             code={d.clone.code}
-            how="This code was checked in Lagos and then in Kano minutes later, which is impossible for one pack. Truora flagged it as copied and opened a high-severity case for the manufacturer and the regulator. Every check now warns the buyer."
+            how="This code was checked in Lagos and then in Kano minutes later, which is impossible for one pack. Suremark flagged it as copied and opened a high-severity case for the manufacturer and the regulator. Every check now warns the buyer."
           />
         )}
         {d.recalled && (

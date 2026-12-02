@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { BatchStatus } from "@/components/status";
-import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, inputClass, KeyValueGrid, PageHeader, Pagination, Table, Td } from "@/components/ui";
+import { Badge, ButtonLink, buttonClass, Card, CardHeader, EmptyState, inputClass, KeyValueGrid, PageHeader, Pagination, Table, Td, StatStrip } from "@/components/ui";
 import { can } from "@/lib/authz";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
@@ -40,40 +40,29 @@ export default async function ProductDetailPage({ params, searchParams }: { para
       title={d.product.name}
       description={`${d.product.brand} · ${d.product.variant || d.product.strength}`}
       action={<>
-        {can(actor, "catalog:manage") && <ButtonLink href={`/app/products/${id}/edit`} variant="secondary" icon="settings">Edit product</ButtonLink>}
+        {can(actor, "catalog:manage") && <ButtonLink href={`/app/products/${id}/edit`} variant="secondary">Edit product</ButtonLink>}
         {canBatch && <ButtonLink href={`/app/products/${id}/batches/new`} icon="plus">Create batch</ButtonLink>}
       </>}
     />
 
     {/* Identity hierarchy: family → product → batches → units */}
-    <Card className="mb-6 overflow-hidden">
-      <div className="grid gap-px bg-line sm:grid-cols-4">
-        {[
-          { label: "Product family", value: d.family?.name ?? d.product.brand, icon: "layersStack" as const },
-          { label: "Product variant", value: d.product.variant || d.product.strength, icon: "product" as const },
-          { label: "Batches", value: d.batches.length.toLocaleString(), icon: "layers" as const },
-          { label: "Unit identities", value: totalUnits.toLocaleString(), icon: "qr" as const },
-        ].map((n, i) => (
-          <div key={n.label} className="relative flex items-center gap-3.5 bg-white px-5 py-4">
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${i === 1 ? "bg-navy-900 text-signal-300" : "bg-brand-50 text-brand-600"}`}><Icon name={n.icon} className="size-5" /></span>
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-navy-400">{n.label}</div>
-              <div className="truncate text-lg font-medium text-navy-900">{n.value}</div>
-            </div>
-            {i < 3 && <Icon name="chevronRight" className="absolute -right-2.5 top-1/2 z-10 hidden size-5 -translate-y-1/2 rounded-full bg-white text-navy-300 ring-1 ring-line sm:block" />}
-          </div>
-        ))}
-      </div>
-    </Card>
+    <StatStrip
+      className="mb-6"
+      items={[
+        { label: "Product family", value: d.family?.name ?? d.product.brand },
+        { label: "Product variant", value: d.product.variant || d.product.strength },
+        { label: "Batches", value: d.batches.length.toLocaleString() },
+        { label: "Unit identities", value: totalUnits.toLocaleString() },
+      ]}
+    />
 
-    <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[22rem_1fr] [&>*]:min-w-0">
       <Card className="self-start overflow-hidden">
         {d.product.imageUrl ? (
-          <img src={d.product.imageUrl} alt={d.product.name} className="h-60 w-full bg-brand-50 object-contain p-6" />
+          <img src={d.product.imageUrl} alt={d.product.name} className="h-48 w-full border-b border-line bg-paper object-contain p-6" />
         ) : (
-          <div className="relative flex h-60 items-center justify-center overflow-hidden bg-navy-900">
-            <div className="brand-grid-dark absolute inset-0 opacity-70" aria-hidden />
-            <span className="relative rounded-xl bg-white/10 px-5 py-3 font-mono text-3xl font-bold text-signal-300 ring-1 ring-white/15">{d.product.alias}</span>
+          <div className="flex h-40 items-center justify-center border-b border-line bg-paper">
+            <span className="font-mono text-3xl font-semibold tracking-[0.04em] text-navy-800">{d.product.alias}</span>
           </div>
         )}
         <div className="p-5">
@@ -83,8 +72,8 @@ export default async function ProductDetailPage({ params, searchParams }: { para
           </div>
           <p className="mt-4 text-sm leading-6 text-navy-500">{d.product.description}</p>
           <div className="mt-5 grid gap-2">
-            <ButtonLink href="#batches" variant="secondary" icon="layers">View batches</ButtonLink>
-            <ButtonLink href="/app/audit" variant="ghost" icon="activity">Verification activity</ButtonLink>
+            <ButtonLink href="#batches" variant="secondary">View batches</ButtonLink>
+            <ButtonLink href="/app/audit" variant="ghost">Activity log</ButtonLink>
           </div>
         </div>
       </Card>
@@ -97,7 +86,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
           { label: "Variant", value: d.product.variant || d.product.strength },
           { label: "Product code", value: d.product.alias, mono: true },
           { label: "NAFDAC registration", value: d.product.nafdacRegNo ?? "Not submitted" },
-          { label: "Regulatory status", value: d.product.regulatoryStatus.replaceAll("_", " ") },
+          { label: "Regulatory status", value: ((v) => v.charAt(0).toUpperCase() + v.slice(1))(d.product.regulatoryStatus.replaceAll("_", " ")) },
           { label: "Regulatory source", value: d.product.regulatorySource ?? "Not recorded" },
           { label: "Packaging", value: `${d.product.packagingType} · ${d.product.netQuantity} ${d.product.measurementUnit}` },
           { label: "Units per carton", value: pack?.unitsPerCarton?.toLocaleString() ?? "Not set" },
@@ -125,7 +114,7 @@ export default async function ProductDetailPage({ params, searchParams }: { para
         <Td><Link href={`/app/batches/${batch.id}`} className="font-mono text-[13px] font-semibold text-brand-700 hover:text-brand-900">{batch.lot}</Link><div className="mt-1 text-xs text-navy-400">{d.product.variant || d.product.strength}</div></Td>
         <Td><div className="whitespace-nowrap">{formatDate(batch.manufactureDate)}</div><div className="text-xs text-navy-400">Expires {formatDate(batch.expiryDate)}</div></Td>
         <Td><div className="whitespace-nowrap">{batch.cartonCount ?? 0} cartons × {batch.unitsPerCarton ?? "?"}</div><div className="text-xs text-navy-400">{batch.looseUnits} loose · {batch.plannedQuantity} total</div></Td>
-        <Td className="tabular font-semibold text-navy-900">{(d.unitCounts[batch.id] ?? 0).toLocaleString()}</Td>
+        <Td className="tabular font-medium text-navy-900">{(d.unitCounts[batch.id] ?? 0).toLocaleString()}</Td>
         <Td><Badge tone={batch.status === "draft" || batch.status === "allocation_pending" ? "amber" : "green"}>{batch.status === "allocated" ? "In production" : batch.status === "draft" ? "Not started" : "Recorded"}</Badge></Td>
         <Td><BatchStatus status={batch.status} /></Td>
         <Td><div>{batch.createdByName || creatorName}</div><div className="text-xs text-navy-400">{formatDate(batch.createdAt)}</div></Td>

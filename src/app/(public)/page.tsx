@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { PlatformArchitectureDiagram, ProductHierarchyDiagram } from "@/components/illustrations/diagrams";
-import { LogisticsJourney } from "@/components/illustrations/logistics-journey";
+import { JourneyCarousel, LogisticsJourney } from "@/components/illustrations/logistics-journey";
 import { Scene } from "@/components/illustrations/scenes";
 import { Reveal } from "@/components/marketing/reveal";
 import { ArrowLink, Body, Container, DemoBand, H2, H3, Kicker, Lead, PrimaryLink, SecondaryLink, Section, SplitRow, Statement } from "@/components/site/ui";
 import { INDUSTRIES, SOLUTIONS } from "@/content/site";
 
 const STEPS = [
-  { title: "Register the product", body: "Add the product family, variant, packaging and regulatory reference. Truora assigns a permanent product code." },
+  { title: "Register the product", body: "Add the product family, variant, packaging and regulatory reference. Suremark assigns a permanent product code." },
   { title: "Plan the batch", body: "Production plans a batch against approved packaging, on a specific site and line, with its dates and quantities." },
   { title: "Issue identities", body: "One person requests unit identities and another approves. Only then are unique identities generated." },
   { title: "Print and reconcile", body: "Labels are printed on the assigned line, damaged ones are retired, and counts must balance before release." },
@@ -37,19 +37,22 @@ export default function Home() {
               </h1>
             </div>
             <div className="animate-fade-up [animation-delay:120ms]">
-              <Lead>Truora gives products unique digital identities and helps businesses authenticate goods, trace movement across the supply chain, and build confidence in every transaction.</Lead>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <PrimaryLink href="/book-a-demo">Book a demo</PrimaryLink>
-                <SecondaryLink href="/platform">Explore our platform</SecondaryLink>
+              <Lead>Suremark gives products unique digital identities and helps businesses authenticate goods, trace movement across the supply chain, and build confidence in every transaction.</Lead>
+              <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+                <PrimaryLink href="/book-a-demo" className="justify-center">Book a demo</PrimaryLink>
+                <SecondaryLink href="/platform" className="justify-center">Explore our platform</SecondaryLink>
               </div>
             </div>
           </div>
         </Container>
-        <div className="relative mt-10 sm:mt-6">
-          <div className="scrollbar-thin mx-auto max-w-[90rem] overflow-x-auto px-2 lg:overflow-visible">
-            <LogisticsJourney className="h-auto w-full min-w-[760px]" />
+        {/* Wide connected journey on large screens; a swipeable stage-by-stage journey below that. */}
+        <div className="relative mt-6 hidden lg:block">
+          <div className="mx-auto max-w-[90rem] px-2">
+            <LogisticsJourney className="h-auto w-full" />
           </div>
-          <p className="mx-auto max-w-[76rem] px-5 pb-6 text-[13px] text-ink-soft sm:px-8 lg:hidden">Scroll sideways to follow the full journey.</p>
+        </div>
+        <div className="mt-12 pb-12 sm:mt-14 sm:pb-16 lg:hidden">
+          <JourneyCarousel />
         </div>
       </section>
 
@@ -57,9 +60,9 @@ export default function Home() {
       <Section tone="white" border>
         <Container>
           <Reveal>
-            <Kicker>What Truora does</Kicker>
+            <Kicker>What Suremark does</Kicker>
             <Statement className="mt-6">
-              Truora connects each physical product to <em>a digital identity it carries for life</em>, so manufacturers know which units left the factory, and buyers can check that what they hold is genuine.
+              Suremark connects each physical product to <em>a digital identity it carries for life</em>, so manufacturers know which units left the factory, and buyers can check that what they hold is genuine.
             </Statement>
           </Reveal>
           <div className="mt-16 grid gap-10 border-t border-line pt-10 md:grid-cols-3">
@@ -78,11 +81,11 @@ export default function Home() {
       </Section>
 
       {/* How it works */}
-      <Section tone="paper" border>
+      <Section tone="paper" border id="how-it-works">
         <Container>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <Reveal className="max-w-2xl">
-              <Kicker>How Truora works</Kicker>
+              <Kicker>How Suremark works</Kicker>
               <H2 className="mt-4">From production to the point of verification.</H2>
             </Reveal>
             <Reveal delay={80}><ArrowLink href="/platform">See the full platform</ArrowLink></Reveal>
@@ -102,7 +105,7 @@ export default function Home() {
       {/* Capabilities */}
       <Section tone="white" border>
         <Container>
-          <SplitRow kicker="Capabilities" title="One platform for identity, authentication and visibility." aside={<Body>Each capability is available in Truora today, inside a single manufacturer workspace.</Body>}>
+          <SplitRow kicker="Capabilities" title="One platform for identity, authentication and visibility." aside={<Body>Each capability is available in Suremark today, inside a single manufacturer workspace.</Body>}>
             <ul className="divide-y divide-line border-y border-line">
               {SOLUTIONS.map((s) => (
                 <li key={s.slug}>

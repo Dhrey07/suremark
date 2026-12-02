@@ -78,13 +78,13 @@ function Steps({ status, counts }: { status: string; counts: Record<string, numb
             <span
               className={cx(
                 "relative z-10 flex size-9 items-center justify-center rounded-full ring-4 ring-white transition",
-                recalled ? "bg-red-600 text-white" : st.done ? "bg-brand-600 text-white" : active ? "bg-navy-900 text-signal-300 shadow-raised" : "bg-navy-50 text-navy-300 outline outline-1 outline-line",
+                recalled ? "bg-red-600 text-white" : st.done ? "bg-brand-600 text-white" : active ? "bg-navy-900 text-white" : "bg-navy-50 text-navy-300 outline outline-1 outline-line",
               )}
             >
               {st.done && !recalled ? <Icon name="check" className="size-4" strokeWidth={2.6} /> : <Icon name={st.icon} className="size-4" />}
               {active && <span className="absolute inset-0 rounded-full bg-navy-900/30 animate-pulse-ring" aria-hidden />}
             </span>
-            <span className={cx("mt-2 max-w-full truncate px-1 text-xs", st.done || active ? "font-semibold text-navy-900" : "text-navy-400")}>{st.label}</span>
+            <span className={cx("mt-2 max-w-full truncate px-1 text-xs", st.done || active ? "font-medium text-navy-900" : "text-navy-400")}>{st.label}</span>
             <span className="sr-only">{st.done ? "complete" : active ? "current step" : "pending"}</span>
           </li>
         );
@@ -102,25 +102,16 @@ function Hierarchy({ d, total }: { d: Detail; total: number }) {
     { label: "Unit identities", value: total.toLocaleString(), sub: `of ${d.batch.plannedQuantity.toLocaleString()} planned`, icon: "qr" },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-4">
-      {nodes.map((n, i) => (
-        <div key={n.label} className="relative">
-          <div className={cx("h-full rounded-xl border p-4 transition", n.strong ? "border-navy-900 bg-navy-900 text-white shadow-raised" : "border-line bg-white")}>
-            <div className="flex items-center gap-2">
-              <Icon name={n.icon} className={cx("size-4", n.strong ? "text-signal-300" : "text-brand-600")} />
-              <span className={cx("text-[11px] font-semibold", n.strong ? "text-navy-200" : "text-navy-400")}>{n.label}</span>
-            </div>
-            <div className={cx("mt-2 truncate font-mono text-[15px] font-semibold", n.strong ? "text-white" : "text-navy-900")}>{n.value}</div>
-            <div className={cx("mt-0.5 truncate text-xs", n.strong ? "text-navy-200" : "text-navy-400")}>{n.sub}</div>
-          </div>
-          {i < nodes.length - 1 && (
-            <span className="absolute -right-3 top-1/2 z-10 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full bg-white text-navy-300 ring-1 ring-line sm:flex" aria-hidden>
-              <Icon name="chevronRight" className="size-3.5" />
-            </span>
-          )}
-        </div>
+    <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4" aria-label="Product, batch, cartons and units">
+      {nodes.map((n) => (
+        <li key={n.label} aria-current={n.strong ? "true" : undefined} className={cx("relative min-w-0 bg-white px-4 py-3.5 sm:px-5", n.strong && "bg-paper")}>
+          {n.strong && <span className="absolute inset-x-0 top-0 h-0.5 bg-navy-900" aria-hidden />}
+          <div className="text-[12.5px] text-navy-500">{n.label}</div>
+          <div className="mt-1 truncate font-mono text-[15px] font-medium text-navy-900">{n.value}</div>
+          <div className="mt-0.5 truncate text-xs text-navy-500">{n.sub}</div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -362,7 +353,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         <Hierarchy d={d} total={total} />
       </div>
       <Tabs label="Batch workspace" active={tab} items={tabs.map((item) => ({ key: item.key, label: item.label, href: `?tab=${item.key}` }))} />
-      {tab === "overview" && <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      {tab === "overview" && <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader icon="arrowRight" title="Next step" description="What this batch needs to move forward" />
@@ -377,7 +368,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
                 <div className="grid gap-px bg-navy-100 sm:grid-cols-2">
                   {d.cartons.map((carton) => (
                     <div key={carton.id} className="bg-white px-5 py-3 text-sm">
-                      <div className="flex items-center justify-between gap-3"><span className="font-mono font-semibold text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs capitalize text-navy-600 ring-1 ring-inset ring-line">{carton.status}</span></div>
+                      <div className="flex items-center justify-between gap-3"><span className="font-mono font-medium text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs capitalize text-navy-600 ring-1 ring-inset ring-line">{carton.status}</span></div>
                       <div className="mt-1 text-xs text-navy-400">Carton {carton.cartonIndex} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
                     </div>
                   ))}
@@ -392,10 +383,10 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
               description={total ? `${total.toLocaleString()} issued · every identity is unique and never reused` : "No identities issued yet"}
             />
             {total > 0 && (
-              <div className="grid grid-cols-2 gap-px bg-navy-100 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-px bg-navy-100 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
                 {UNIT_STATES.filter((s) => d.counts[s.key]).map((s) => (
                   <div key={s.key} className="bg-white px-5 py-3">
-                    <div className="tabular text-xl font-semibold text-navy-900">{d.counts[s.key].toLocaleString()}</div>
+                    <div className="tabular text-xl font-medium text-navy-900">{d.counts[s.key].toLocaleString()}</div>
                     <div className="text-sm font-medium text-navy-700">{s.label}</div>
                     <div className="text-xs text-navy-400">{s.description}</div>
                   </div>
@@ -450,12 +441,12 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         </div>
       </div>}
 
-      {tab === "units" && <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr]">
+      {tab === "units" && <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="layersStack" title="Cartons" description={`${d.cartons.length} generated · ${batch.looseUnits} loose units`} />
           {d.cartons.length ? <div className="max-h-[680px] divide-y divide-navy-100 overflow-y-auto">{d.cartons.map((carton) => (
             <Link key={carton.id} href={`?tab=units&carton=${carton.id}`} className={cx("block px-5 py-3 hover:bg-navy-50/60", cartonId === carton.id && "bg-brand-50")}>
-              <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-semibold text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs capitalize">{carton.status}</span></div>
+              <div className="flex items-center justify-between gap-3"><span className="font-mono text-sm font-medium text-navy-900">{carton.code}</span><span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs capitalize">{carton.status}</span></div>
               <div className="mt-1 text-xs text-navy-400">Carton {String(carton.cartonIndex).padStart(3, "0")} · {carton.expectedUnits} units · {carton.cuisCredential ? "Registered" : "Pending registration"}</div>
             </Link>
           ))}</div> : <div className="p-5 text-sm text-navy-400">Carton identities appear after allocation approval.</div>}
@@ -476,7 +467,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         </Card>
       </div>}
 
-      {tab === "print" && <div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
+      {tab === "print" && <div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="download" title="Print-ready output" description="Generated from the exact persisted identity records" />
           <div className="grid gap-3 p-5 sm:grid-cols-2">

@@ -24,7 +24,7 @@ export default async function ArticlePage({ params }: Props) {
           <Container narrow>
             <Breadcrumbs items={[{ href: "/", label: "Home" }, { href: "/resources", label: "Resources" }, { label: a.category }]} />
             <div className="flex flex-wrap items-center gap-3 text-[13px] text-ink-soft">
-              <span>{a.category}</span><span aria-hidden>·</span><span>{a.minutes} min read</span><span aria-hidden>·</span><span>By the Truora team</span>
+              <span>{a.category}</span><span aria-hidden>·</span><span>{a.minutes} min read</span><span aria-hidden>·</span><span>By the Suremark team</span>
             </div>
             <h1 className="mt-5 text-[clamp(2.1rem,4.4vw,3.2rem)] font-light leading-[1.08] tracking-[-0.03em] text-navy-900">{a.title}</h1>
             <p className="mt-6 max-w-2xl text-[1.15rem] leading-8 text-ink-soft">{a.summary}</p>

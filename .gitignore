@@ -7,3 +7,6 @@ next-env.d.ts
 .vercel
 test-results/
 playwright-report/
+
+# Local test database cluster (never committed)
+/.localdb/

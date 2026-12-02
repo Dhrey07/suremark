@@ -35,7 +35,7 @@ export default async function RegulatorPage() {
         <MetricCard icon="lock" label="Rejected QR attempts · 30 days" value={d.forgedQr.toLocaleString()} hint="Invalid or unregistered identities" />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="activity" title="Consumer checks per day" description="All channels (QR, web, USSD), last 30 days, West Africa Time" />
           <div className="p-5">
@@ -50,7 +50,7 @@ export default async function RegulatorPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.6fr]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
         <Card>
           <CardHeader icon="pin" title="Where checks happen" description="By state (coarse network location), last 30 days" />
           <div className="p-5">

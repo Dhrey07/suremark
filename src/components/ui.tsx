@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { Children, cloneElement, Fragment, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -10,7 +10,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 export function Card({ className, children, ...rest }: ComponentProps<"section">) {
   return (
-    <section className={cx("rounded-xl border border-line bg-white shadow-card", className)} {...rest}>
+    <section className={cx("min-w-0 rounded-xl border border-line bg-white", className)} {...rest}>
       {children}
     </section>
   );
@@ -18,16 +18,11 @@ export function Card({ className, children, ...rest }: ComponentProps<"section">
 
 export function CardHeader({ title, description, action, icon }: { title: ReactNode; description?: ReactNode; action?: ReactNode; icon?: IconName }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4 sm:px-6" data-icon={icon}>
       <div className="flex min-w-0 items-start gap-3">
-        {icon && (
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-paper text-navy-600 ring-1 ring-inset ring-line">
-            <Icon name={icon} className="size-4" />
-          </span>
-        )}
         <div className="min-w-0">
-          <h2 className="text-[15px] font-medium tracking-[-0.005em] text-navy-900">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-navy-400">{description}</p>}
+          <h2 className="text-[15px] font-medium leading-6 tracking-[-0.005em] text-navy-900">{title}</h2>
+          {description && <p className="mt-0.5 text-[13.5px] leading-5 text-navy-500">{description}</p>}
         </div>
       </div>
       {action}
@@ -61,7 +56,7 @@ export function SectionLabel({ children, className }: { children: ReactNode; cla
 /* ───────────────────────────── Status ───────────────────────────── */
 
 const tones = {
-  neutral: { pill: "bg-navy-50 text-navy-700 ring-navy-100", dot: "bg-navy-400" },
+  neutral: { pill: "bg-navy-50 text-navy-700", dot: "bg-navy-400" },
   green: { pill: "bg-emerald-50 text-emerald-800 ring-emerald-200/80", dot: "bg-emerald-500" },
   amber: { pill: "bg-amber-50 text-amber-800 ring-amber-200/80", dot: "bg-amber-500" },
   red: { pill: "bg-red-50 text-red-700 ring-red-200/80", dot: "bg-red-500" },
@@ -73,9 +68,9 @@ export type Tone = keyof typeof tones;
 /** Status pill. Always carries a text label, so state is never communicated by color alone. */
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", tones[tone].pill)}>
+    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", tones[tone].pill)}>
       <span className={cx("size-1.5 rounded-full", tones[tone].dot)} aria-hidden />
-      {children}
+      <span className="inline-block first-letter:uppercase">{children}</span>
     </span>
   );
 }
@@ -88,7 +83,7 @@ export function StatusDot({ tone = "neutral" }: { tone?: Tone }) {
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-white px-5 py-4 shadow-card">
+    <div className="rounded-xl border border-line bg-white px-5 py-4">
       <div className="text-xs font-medium text-navy-400">{label}</div>
       <div className="tabular mt-2 text-[1.75rem] font-light tracking-[-0.03em] text-navy-900">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-navy-400">{hint}</div>}
@@ -96,30 +91,44 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
-/** KPI tile with icon, used on dashboards. `tone="dark"` renders the hero tile. */
-export function MetricCard({ label, value, hint, icon, tone = "light", href }: { label: string; value: ReactNode; hint?: ReactNode; icon?: IconName; tone?: "light" | "dark"; href?: string }) {
-  const dark = tone === "dark";
+/** Single KPI tile (kept for compatibility; prefer StatStrip for groups of figures). */
+export function MetricCard({ label, value, hint, href }: { label: string; value: ReactNode; hint?: ReactNode; icon?: IconName; tone?: "light" | "dark"; href?: string }) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <div className={cx("text-[13px] font-medium", dark ? "text-navy-200" : "text-navy-500")}>{label}</div>
-        {icon && (
-          <span className={cx("flex size-8 items-center justify-center rounded-md", dark ? "bg-white/10 text-signal-300" : "bg-paper text-navy-500 ring-1 ring-inset ring-line")}>
-            <Icon name={icon} className="size-4" />
-          </span>
-        )}
-      </div>
-      <div className={cx("tabular mt-4 text-[2.1rem] font-light leading-none tracking-[-0.035em]", dark ? "text-white" : "text-navy-900")}>{value}</div>
-      {hint && <div className={cx("mt-2.5 text-xs leading-5", dark ? "text-navy-200" : "text-navy-400")}>{hint}</div>}
+      <div className="text-[13px] text-navy-500">{label}</div>
+      <div className="tabular mt-2 text-[1.75rem] font-light leading-none tracking-[-0.03em] text-navy-900">{value}</div>
+      {hint && <div className="mt-2 text-xs leading-5 text-navy-400">{hint}</div>}
     </>
   );
-  const cls = cx(
-    "group relative block overflow-hidden rounded-xl p-5 transition duration-300",
-    dark ? "bg-navy-900 text-white" : "border border-line bg-white shadow-card",
-    href && (dark ? "hover:bg-navy-800" : "hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-raised"),
-  );
+  const cls = cx("block min-w-0 rounded-xl border border-line bg-white px-5 py-4 transition-colors", href && "hover:border-line-strong");
   if (href) return <Link href={href} className={cls}>{body}</Link>;
   return <div className={cls}>{body}</div>;
+}
+
+export type StatItem = { label: string; value: ReactNode; hint?: ReactNode; href?: string };
+
+/** A row of key figures in one bordered strip, separated by hairlines. No icons, no tinted tiles. */
+export function StatStrip({ items, className }: { items: StatItem[]; className?: string }) {
+  const cols = items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "grid-cols-3" : "grid-cols-2";
+  return (
+    <dl className={cx("grid gap-px overflow-hidden rounded-xl border border-line bg-line", cols, className)}>
+      {items.map((it) => {
+        const inner = (
+          <>
+            <dt className="text-[13px] leading-5 text-navy-500">{it.label}</dt>
+            <dd className="tabular mt-2 text-[1.6rem] font-light leading-none tracking-[-0.03em] text-navy-900 sm:text-[1.75rem]">{it.value}</dd>
+            {it.hint && <dd className="mt-2 text-xs leading-5 text-navy-400">{it.hint}</dd>}
+          </>
+        );
+        return (
+          <div key={it.label} className={cx("relative min-w-0 bg-white px-4 py-4 sm:px-6 sm:py-5", it.href && "transition-colors hover:bg-paper")}>
+            {inner}
+            {it.href && <Link href={it.href} className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500" aria-label={`${it.label}: open`} />}
+          </div>
+        );
+      })}
+    </dl>
+  );
 }
 
 /* ───────────────────────────── Actions ───────────────────────────── */
@@ -136,8 +145,8 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md") {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
-    size === "sm" ? "min-h-9 px-3 text-[13px]" : size === "lg" ? "min-h-12 px-6 text-[15px]" : "min-h-10 px-4 text-sm",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
+    size === "sm" ? "min-h-10 px-3 text-[13px] sm:min-h-9" : size === "lg" ? "min-h-12 px-6 text-[15px]" : "min-h-11 px-4 text-sm sm:min-h-10",
     buttonStyles[variant],
   );
 }
@@ -154,7 +163,7 @@ export function ButtonLink({ href, variant = "primary", size = "md", children, i
 /* ───────────────────────────── Forms ───────────────────────────── */
 
 export const inputClass =
-  "block min-h-11 w-full rounded-lg border-0 bg-white px-3.5 py-2.5 text-sm text-navy-900 ring-1 ring-inset ring-line-strong transition placeholder:text-navy-300 hover:ring-navy-300 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500 disabled:bg-navy-50 read-only:bg-navy-50/70";
+  "block min-h-11 w-full rounded-lg border-0 bg-white px-3.5 py-2.5 text-base text-navy-900 sm:text-sm ring-1 ring-inset ring-line-strong transition placeholder:text-navy-300 hover:ring-navy-300 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500 disabled:bg-navy-50 read-only:bg-navy-50/70";
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -181,12 +190,10 @@ export function FormSection({ title, description, children, className }: { title
 
 export function EmptyState({ children, icon = "layers", title }: { children: ReactNode; icon?: IconName; title?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-paper text-navy-400 ring-1 ring-inset ring-line">
-        <Icon name={icon} className="size-5" />
-      </span>
-      {title && <div className="mt-4 text-sm font-medium text-navy-900">{title}</div>}
-      <div className={cx("max-w-sm text-sm leading-6 text-navy-400", title ? "mt-1" : "mt-4")}>{children}</div>
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      <Icon name={icon} className="size-5 text-navy-300" />
+      {title && <div className="mt-3 text-sm font-medium text-navy-900">{title}</div>}
+      <div className={cx("max-w-sm text-sm leading-6 text-navy-500", title ? "mt-1" : "mt-3")}>{children}</div>
     </div>
   );
 }
@@ -219,30 +226,59 @@ export function Skeleton({ className }: { className?: string }) {
 
 /* ───────────────────────────── Data display ───────────────────────────── */
 
-export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
+function headText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(headText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return headText(node.props.children);
+  return "";
+}
+
+/** Adds each column's label to its cells so rows can stack on small screens (see `.table-stack`). */
+function labelRows(children: ReactNode, labels: string[]): ReactNode {
+  return Children.map(children, (row) => {
+    if (!isValidElement<{ children?: ReactNode }>(row)) return row;
+    if (row.type === Fragment) return labelRows(row.props.children, labels);
+    if (row.type !== "tr") return row;
+    let col = 0;
+    const cells = Children.map(row.props.children, (cell) => {
+      if (!isValidElement<{ children?: ReactNode; colSpan?: number }>(cell)) return cell;
+      const label = labels[col] ?? "";
+      col += cell.props.colSpan ?? 1;
+      return cloneElement(cell as ReactElement<Record<string, unknown>>, { "data-label": label }, <div className="min-w-0">{cell.props.children}</div>);
+    });
+    return cloneElement(row, {}, cells);
+  });
+}
+
+/**
+ * Data table. Wide screens get a classic table inside a horizontal scroller; below 640px each row
+ * becomes a stacked record (first column as its title). Pass `stack={false}` to keep the table
+ * layout with horizontal scrolling instead.
+ */
+export function Table({ head, children, stack = true }: { head: ReactNode[]; children: ReactNode; stack?: boolean }) {
+  const labels = head.map(headText);
   return (
-    <div className="scrollbar-thin overflow-x-auto">
-      <table className="min-w-full text-sm">
+    <div className="scrollbar-thin relative overflow-x-auto">
+      <table className={cx("min-w-full text-sm", stack && "table-stack")}>
         <thead>
           <tr className="border-b border-line bg-paper/70 text-left text-xs font-medium text-navy-500">
             {head.map((h, i) => (
-              <th key={i} scope="col" className="whitespace-nowrap px-5 py-3 first:pl-6 last:pr-6">
-                {h}
+              <th key={i} scope="col" className="whitespace-nowrap px-4 py-3 first:pl-6 last:pr-6">
+                {h || <span className="sr-only">Actions</span>}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-paper/60">{children}</tbody>
+        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-paper/60">{stack ? labelRows(children, labels) : children}</tbody>
       </table>
     </div>
   );
 }
 
-export function Td({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cx("px-5 py-3.5 align-top text-navy-700 first:pl-6 last:pr-6", className)}>{children}</td>;
+export function Td({ children, className, ...rest }: { children: ReactNode; className?: string } & Omit<ComponentProps<"td">, "children" | "className">) {
+  return <td className={cx("px-4 py-3.5 align-top text-navy-700 first:pl-6 last:pr-6", className)} {...rest}>{children}</td>;
 }
 
-/** Definition grid for record attributes. */
 export function KeyValueGrid({ items, columns = 2 }: { items: { label: string; value: ReactNode; mono?: boolean }[]; columns?: 2 | 3 }) {
   return (
     <dl className={cx("grid gap-px bg-line", columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
@@ -259,7 +295,7 @@ export function KeyValueGrid({ items, columns = 2 }: { items: { label: string; v
 /** Link-based tab bar (server-friendly). */
 export function Tabs({ items, active, label }: { items: { key: string; label: string; href: string; count?: number }[]; active: string; label: string }) {
   return (
-    <nav aria-label={label} className="scrollbar-thin mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={label} className="no-scrollbar mb-6 -mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 [mask-image:linear-gradient(to_right,black_calc(100%_-_2.5rem),transparent)] sm:[mask-image:none]">
       {items.map((item) => {
         const on = item.key === active;
         return (
@@ -268,7 +304,7 @@ export function Tabs({ items, active, label }: { items: { key: string; label: st
             href={item.href}
             aria-current={on ? "page" : undefined}
             className={cx(
-              "relative -mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 pb-3 pt-2 text-sm font-medium transition-colors",
+              "relative -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 pb-2.5 pt-2 text-sm font-medium transition-colors last:mr-8 sm:last:mr-0",
               on ? "border-brand-600 text-navy-900" : "border-transparent text-navy-400 hover:text-navy-800",
             )}
           >

@@ -56,7 +56,7 @@ export default async function PlatformPage() {
         action={<ButtonLink href="/admin/provision" icon="plus">Provision manufacturer</ButtonLink>}
       />
       <div className="space-y-6">
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr_1fr] [&>*]:min-w-0">
           <MetricCard tone="dark" icon="shield" label="Product identities protected" value={totalUnits.toLocaleString()} hint={<><b className="text-signal-300">{(unitCounts.ACTIVE ?? 0).toLocaleString()}</b> released · <b className="text-white">{Number(verificationStats[0]?.n ?? 0).toLocaleString()}</b> checks</>} />
           <MetricCard icon="building" label="Organizations in the network" value={totalManufacturers.toLocaleString()} hint={`${manufacturerCounts.approved ?? 0} approved · ${manufacturerCounts.pending ?? 0} awaiting review`} />
           <MetricCard icon="alert" label="Attention required" value={Number(riskStats[0]?.n ?? 0).toLocaleString()} hint={`${Number(recallStats[0]?.n ?? 0)} active recalls · ${Number(productStats[0]?.n ?? 0)} registered products`} />

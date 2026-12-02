@@ -20,7 +20,7 @@ export default async function PortalLayout({ children }: { children: React.React
   if (!actor.membership) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-paper px-4 py-16">
-        <div className="w-full max-w-lg rounded-2xl border border-line bg-white p-8 shadow-raised sm:p-10">
+        <div className="w-full max-w-lg rounded-xl border border-line bg-white p-8 sm:p-10">
           <Logo />
           <span className="mt-10 flex size-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200">
             <Icon name="clock" className="size-6" />
@@ -42,14 +42,14 @@ export default async function PortalLayout({ children }: { children: React.React
   const [approvals, unreadNotifications] = await Promise.all([pendingApprovals(actor), unreadNotificationCount(actor)]);
 
   // Every entry maps to an existing screen; visibility mirrors the server-side permission checks.
-  const items: NavItem[] = [{ href: "/app", label: "Dashboard", section: "Overview", icon: "dashboard" }];
+  const items: NavItem[] = [{ href: "/app", label: "Dashboard", section: "Overview", icon: "dashboard", primary: true }];
   if (approvals.length || can(actor, "identity:allocate:approve") || can(actor, "recall:approve")) {
-    items.push({ href: "/app/approvals", label: "Approvals", badge: approvals.length, section: "Overview", icon: "approvals" });
+    items.push({ href: "/app/approvals", label: "Approvals", badge: approvals.length, section: "Overview", icon: "approvals", primary: true });
   }
-  items.push({ href: "/app/products", label: "Products", section: "Product management", icon: "product" });
-  if (can(actor, "batch:view")) items.push({ href: "/app/batches", label: "Batches", section: "Product management", icon: "layers" });
+  items.push({ href: "/app/products", label: "Products", section: "Product management", icon: "product", primary: true });
+  if (can(actor, "batch:view")) items.push({ href: "/app/batches", label: "Batches", section: "Product management", icon: "layers", primary: true });
   if (can(actor, "batch:create")) items.push({ href: "/app/batches/new", label: "Serialization", section: "Operations", icon: "qr" });
-  if (can(actor, "print_job:execute")) items.push({ href: "/app/line", label: "Printing & reconciliation", section: "Operations", icon: "printer" });
+  if (can(actor, "print_job:execute")) items.push({ href: "/app/line", label: "Printing & reconciliation", shortLabel: "Printing", section: "Operations", icon: "printer", primary: true });
   items.push({ href: "/verify", label: "Verify product", section: "Authentication", icon: "scan", external: true });
   if (can(actor, "risk:manage")) items.push({ href: "/app/risk", label: "Suspicious activity", section: "Authentication", icon: "alert" });
   if (can(actor, "batch:view")) items.push({ href: "/app/recalls", label: "Recalls", section: "Authentication", icon: "recall" });

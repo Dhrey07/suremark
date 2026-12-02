@@ -2,29 +2,30 @@ import Link from "next/link";
 import { cx } from "./ui";
 
 /**
- * Truora mark: an identity "aura" ring broken by a single scan point, enclosing the T stem.
- * Original geometry. Reads as a verified seal at 16px and as a brand device at 96px.
+ * Suremark mark: a verification seal (an open ring, broken by a single scan point) around a
+ * check stroke. Original geometry; reads at 16px as a favicon and at 96px as a brand device.
  */
-export function TruoraMark({ className = "size-9", inverse = false }: { className?: string; inverse?: boolean }) {
+export function BrandMark({ className = "size-9", inverse = false }: { className?: string; inverse?: boolean }) {
+  const ink = inverse ? "#0f1b3a" : "#ffffff";
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <rect width="40" height="40" rx="11" fill={inverse ? "#ffffff" : "#0b1736"} />
-      <path d="M31.2 15.4A12 12 0 1 1 24.6 8.9" fill="none" stroke={inverse ? "#0b1736" : "#ffffff"} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="29" cy="11.2" r="2.3" fill="#4fd8f0" />
-      <path d="M14.5 16h11M20 16v11" stroke={inverse ? "#0b1736" : "#ffffff"} strokeWidth="2.6" strokeLinecap="round" />
+      <rect width="40" height="40" rx="10" fill={inverse ? "#ffffff" : "#0f1b3a"} />
+      <path d="M30.4 14.2A11.5 11.5 0 1 1 24.9 9.4" fill="none" stroke={ink} strokeWidth="2.3" strokeLinecap="round" />
+      <circle cx="28.6" cy="11.1" r="2.2" fill="#2fb5a5" />
+      <path d="M14.6 20.4l3.7 3.7 7.2-7.6" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Wordmark({ inverse = false, className }: { inverse?: boolean; className?: string }) {
-  return <span className={cx("text-[17px] font-semibold tracking-[0.16em]", inverse ? "text-white" : "text-navy-900", className)}>TRUORA</span>;
+  return <span className={cx("text-[17px] font-semibold tracking-[-0.02em]", inverse ? "text-white" : "text-navy-900", className)}>Suremark</span>;
 }
 
 export function Logo({ href = "/", subtitle, inverse = false }: { href?: string; subtitle?: string; inverse?: boolean }) {
   return (
-    <Link href={href} aria-label="Truora home" className="group flex min-w-0 items-center gap-3 rounded-lg">
+    <Link href={href} aria-label="Suremark home" className="group flex min-w-0 items-center gap-3 rounded-lg">
       <span className="shrink-0 transition-transform duration-500 group-hover:rotate-[-6deg]">
-        <TruoraMark inverse={inverse} />
+        <BrandMark inverse={inverse} />
       </span>
       <span className="min-w-0 leading-tight">
         <Wordmark inverse={inverse} className="block" />

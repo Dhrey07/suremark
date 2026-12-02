@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { TruoraMark, Wordmark } from "@/components/brand";
+import { BrandMark, Wordmark } from "@/components/brand";
 import { Icon } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { NAV } from "@/content/site";
@@ -23,6 +23,7 @@ export function SiteHeader() {
   const path = usePathname();
   const [open, setOpen] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
+  const [section, setSection] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -36,6 +37,7 @@ export function SiteHeader() {
   useEffect(() => {
     setOpen(null);
     setMobile(false);
+    setSection(null);
   }, [path]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && (setOpen(null), setMobile(false));
@@ -62,8 +64,8 @@ export function SiteHeader() {
     <>
     <header className={cx("fixed inset-x-0 top-0 z-50 border-b bg-paper/92 backdrop-blur-md transition-colors duration-300", scrolled || open ? "border-line" : "border-transparent")}>
       <div ref={ref} className="mx-auto flex h-[4.25rem] max-w-[76rem] items-center gap-6 px-5 sm:px-8 xl:gap-8">
-        <Link href="/" aria-label="Truora home" className="flex shrink-0 items-center gap-2.5">
-          <TruoraMark className="size-8" />
+        <Link href="/" aria-label="Suremark home" className="flex shrink-0 items-center gap-2.5">
+          <BrandMark className="size-8" />
           <Wordmark className="text-[15px]" />
         </Link>
 
@@ -120,34 +122,59 @@ export function SiteHeader() {
           <Link href="/book-a-demo" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-md bg-navy-900 px-4 text-[15px] font-medium text-white transition-colors hover:bg-navy-700">Book a demo</Link>
         </div>
 
-        <button type="button" onClick={() => setMobile((v) => !v)} className="ml-auto rounded-md p-2 text-navy-900 lg:hidden" aria-expanded={mobile} aria-label={mobile ? "Close menu" : "Open menu"}>
+        <button type="button" onClick={() => setMobile((v) => !v)} className="-mr-2 ml-auto flex size-11 items-center justify-center rounded-md text-navy-900 lg:hidden" aria-expanded={mobile} aria-controls="mobile-menu" aria-label={mobile ? "Close menu" : "Open menu"}>
           <Icon name={mobile ? "close" : "menu"} className="size-6" />
         </button>
       </div>
     </header>
 
       {mobile && (
-        <div className="fixed inset-x-0 bottom-0 top-[4.25rem] z-50 animate-fade-in overflow-y-auto border-t border-line bg-paper lg:hidden">
-          <nav aria-label="Mobile" className="mx-auto max-w-lg px-5 pb-12 pt-2">
-            <ul className="divide-y divide-line">
-              {ITEMS.map((item) => (
-                <li key={item.label} className="py-1">
-                  <Link href={item.href} className={cx("block py-3 text-lg", active(item.href) ? "text-navy-900" : "text-ink-soft")}>{item.label}</Link>
-                  {item.menu && (
-                    <ul className="mb-3 grid gap-0.5 border-l border-line pl-4">
-                      {item.menu.map((m) => (
-                        <li key={m.href}><Link href={m.href} className="block py-1.5 text-[15px] text-ink-soft hover:text-navy-900">{m.label}</Link></li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
+        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[4.25rem] z-50 flex animate-fade-in flex-col border-t border-line bg-paper lg:hidden">
+          <nav aria-label="Mobile" className="flex-1 overflow-y-auto overscroll-contain">
+            <ul className="mx-auto max-w-lg divide-y divide-line px-5 pb-6 pt-1">
+              {ITEMS.map((item) => {
+                const expanded = section === item.label;
+                return (
+                  <li key={item.label}>
+                    {item.menu ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSection(expanded ? null : item.label)}
+                          aria-expanded={expanded}
+                          aria-controls={`mobile-${item.label}`}
+                          className={cx("flex min-h-14 w-full items-center justify-between text-left text-lg", active(item.href) ? "text-navy-900" : "text-ink-soft")}
+                        >
+                          {item.label}
+                          <Icon name="chevronDown" className={cx("size-5 text-navy-400 transition-transform duration-200", expanded && "rotate-180")} />
+                        </button>
+                        {expanded && (
+                          <ul id={`mobile-${item.label}`} className="mb-3 grid animate-fade-in border-l border-line pl-4">
+                            {item.overview && (
+                              <li><Link onClick={() => setMobile(false)} href={item.overview.href} className="flex min-h-11 items-center text-[15px] text-navy-900">{item.overview.label}</Link></li>
+                            )}
+                            {item.menu.map((m) => (
+                              <li key={m.href}>
+                                <Link onClick={() => setMobile(false)} href={m.href} aria-current={path === m.href ? "page" : undefined} className={cx("flex min-h-11 items-center text-[15px]", path === m.href ? "text-navy-900" : "text-ink-soft")}>{m.label}</Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    ) : (
+                      <Link onClick={() => setMobile(false)} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={cx("flex min-h-14 items-center text-lg", active(item.href) ? "text-navy-900" : "text-ink-soft")}>{item.label}</Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-            <div className="mt-6 grid gap-3">
-              <Link href="/book-a-demo" className="flex min-h-12 items-center justify-center rounded-md bg-navy-900 font-medium text-white">Book a demo</Link>
-              <Link href="/sign-in" className="flex min-h-12 items-center justify-center rounded-md font-medium text-navy-900 ring-1 ring-inset ring-line-strong">Sign in</Link>
-            </div>
           </nav>
+          <div className="border-t border-line bg-paper px-5 pb-safe pt-4">
+            <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 pb-4">
+              <Link onClick={() => setMobile(false)} href="/sign-in" className="flex min-h-12 items-center justify-center rounded-md font-medium text-navy-900 ring-1 ring-inset ring-line-strong">Sign in</Link>
+              <Link onClick={() => setMobile(false)} href="/book-a-demo" className="flex min-h-12 items-center justify-center rounded-md bg-navy-900 font-medium text-white">Book a demo</Link>
+            </div>
+          </div>
         </div>
       )}
     </>

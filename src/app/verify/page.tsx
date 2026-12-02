@@ -13,7 +13,7 @@ export default function VerifyPage() {
       <div className="relative mx-auto max-w-xl px-4 pb-16 pt-6 sm:px-6">
         <div className="flex items-center justify-between">
           <Logo />
-          <Link href="/" className="text-[13px] font-medium text-navy-500 hover:text-navy-900">About Truora</Link>
+          <Link href="/" className="text-[13px] font-medium text-navy-500 hover:text-navy-900">About Suremark</Link>
         </div>
         <div className="mt-12 sm:mt-16">
           <div className="flex items-center gap-2 text-[14px] text-ink-soft">

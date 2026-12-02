@@ -93,7 +93,7 @@ export function SecondaryLink({ href, children, className, dark = false }: { hre
 
 export function ArrowLink({ href, children, dark = false, className }: { href: string; children: ReactNode; dark?: boolean; className?: string }) {
   return (
-    <Link href={href} className={cx("group inline-flex items-center gap-1.5 text-[15px] font-medium transition-colors", dark ? "text-white hover:text-signal-300" : "text-navy-900 hover:text-brand-600", className)}>
+    <Link href={href} className={cx("group -my-2.5 inline-flex items-center gap-1.5 py-2.5 text-[15px] font-medium transition-colors", dark ? "text-white hover:text-signal-300" : "text-navy-900 hover:text-brand-600", className)}>
       {children}
       <Icon name="arrowRight" className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
     </Link>
@@ -107,7 +107,7 @@ export function Breadcrumbs({ items }: { items: { href?: string; label: string }
         {items.map((it, i) => (
           <li key={it.label} className="flex items-center gap-1.5">
             {i > 0 && <Icon name="chevronRight" className="size-3.5 text-navy-300" />}
-            {it.href ? <Link href={it.href} className="hover:text-navy-900">{it.label}</Link> : <span aria-current="page" className="text-navy-900">{it.label}</span>}
+            {it.href ? <Link href={it.href} className="-my-3 inline-block py-3 hover:text-navy-900">{it.label}</Link> : <span aria-current="page" className="text-navy-900">{it.label}</span>}
           </li>
         ))}
       </ol>
@@ -126,7 +126,7 @@ export function PageIntro({ crumbs, kicker, title, lead, actions, visual }: { cr
             {kicker && <Kicker>{kicker}</Kicker>}
             <H1 className={kicker ? "mt-5" : undefined}>{title}</H1>
             {lead && <Lead className="mt-6">{lead}</Lead>}
-            {actions && <div className="mt-9 flex flex-wrap gap-3">{actions}</div>}
+            {actions && <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap [&>a]:justify-center">{actions}</div>}
           </div>
           {visual && <div className="animate-fade-in">{visual}</div>}
         </div>
@@ -180,7 +180,7 @@ export function CheckList({ items, dark = false }: { items: string[]; dark?: boo
 }
 
 /** Closing call to action used across pages. */
-export function DemoBand({ title = "See how Truora fits your products and your supply chain.", body = "Book a demo with our team. We will walk through serialization, verification and traceability using your own products as the example." }: { title?: string; body?: string }) {
+export function DemoBand({ title = "See how Suremark fits your products and your supply chain.", body = "Book a demo with our team. We will walk through serialization, verification and traceability using your own products as the example." }: { title?: string; body?: string }) {
   return (
     <section className="bg-navy-900 py-20 text-white sm:py-24">
       <Container className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
@@ -188,7 +188,7 @@ export function DemoBand({ title = "See how Truora fits your products and your s
           <H2 dark className="max-w-2xl">{title}</H2>
           <Lead dark className="mt-5">{body}</Lead>
         </Reveal>
-        <Reveal delay={80} className="flex flex-wrap gap-3 lg:justify-end">
+        <Reveal delay={80} className="grid gap-3 sm:flex sm:flex-wrap lg:justify-end [&>a]:justify-center">
           <PrimaryLink href="/book-a-demo" dark>Book a demo</PrimaryLink>
           <SecondaryLink href="/platform" dark>Explore the platform</SecondaryLink>
         </Reveal>

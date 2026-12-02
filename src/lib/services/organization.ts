@@ -494,13 +494,13 @@ async function deliverInvitation(invitationId: string, token: string, baseUrl: s
 async function assertEmailAvailable(tx: Tx, email: string) {
   const [existing] = await tx.select({ id: s.users.id, domain: s.users.domain }).from(s.users).where(eq(s.users.email, email));
   if (!existing) return;
-  if (existing.domain !== "manufacturer") throw conflict("This email address belongs to a Truora platform account and cannot join a manufacturer.");
+  if (existing.domain !== "manufacturer") throw conflict("This email address belongs to a Suremark platform account and cannot join a manufacturer.");
   const [membership] = await tx
     .select({ id: s.organizationMemberships.id })
     .from(s.organizationMemberships)
     .where(and(eq(s.organizationMemberships.userId, existing.id), ne(s.organizationMemberships.status, "removed")))
     .limit(1);
-  if (membership) throw conflict("This person already belongs to an organization on Truora.");
+  if (membership) throw conflict("This person already belongs to an organization on Suremark.");
 }
 
 export async function inviteMember(actor: Actor, input: InviteInput, baseUrl: string): Promise<InviteResult> {
@@ -587,7 +587,7 @@ export async function revokeInvitation(actor: Actor, invitationId: string) {
   await getDb().transaction(async (tx) => {
     const inv = await loadInvitation(tx, manufacturerId, invitationId);
     if (inv.status !== "pending" && inv.status !== "expired") throw conflict("Only pending invitations can be revoked.");
-    if (inv.kind === "administrator") throw forbidden("The initial administrator invitation is managed by the Truora platform team.");
+    if (inv.kind === "administrator") throw forbidden("The initial administrator invitation is managed by the Suremark platform team.");
     await tx.update(s.memberInvitations).set({ status: "revoked", revokedAt: new Date(), revokedBy: actor.userId }).where(eq(s.memberInvitations.id, inv.id));
     await audit(tx, actor, manufacturerId, "org.invitation_revoke", "invitation", inv.id, { email: inv.email });
   });
@@ -631,7 +631,7 @@ function validatePassword(password: string) {
 
 /** Single-use acceptance. The organization and role come only from the invitation record. */
 export async function acceptInvitation(input: AcceptInput): Promise<{ userId: string; manufacturerId: string }> {
-  if (!input.acceptTerms) throw invalid("Accept the Truora terms to continue.");
+  if (!input.acceptTerms) throw invalid("Accept the Suremark terms to continue.");
   validatePassword(input.password);
   const name = text(input.name, "Full name", { min: 2, max: 140 });
   const confirmEmail = normalizeEmail(input.email);
@@ -654,16 +654,16 @@ export async function acceptInvitation(input: AcceptInput): Promise<{ userId: st
       if (inv.status === "expired" || inv.expiresAt.getTime() < Date.now()) throw invalid("This invitation has expired. Ask your administrator to resend it.");
       if (confirmEmail !== inv.email) throw invalid("Enter the email address this invitation was sent to.");
       const [m] = await tx.select().from(s.manufacturers).where(eq(s.manufacturers.id, inv.manufacturerId));
-      if (!m || m.kybStatus !== "approved" || m.operationalStatus !== "active") throw forbidden("This organization is not active on Truora.");
+      if (!m || m.kybStatus !== "approved" || m.operationalStatus !== "active") throw forbidden("This organization is not active on Suremark.");
       const [role] = await tx.select().from(s.orgRoles).where(and(eq(s.orgRoles.id, inv.orgRoleId), eq(s.orgRoles.manufacturerId, inv.manufacturerId), eq(s.orgRoles.status, "active")));
       if (!role) throw conflict("The role on this invitation no longer exists. Ask your administrator for a new invitation.");
 
       const now = new Date();
       let [user] = await tx.select().from(s.users).where(eq(s.users.email, inv.email));
       if (user) {
-        if (user.domain !== "manufacturer") throw conflict("This email address belongs to a Truora platform account.");
+        if (user.domain !== "manufacturer") throw conflict("This email address belongs to a Suremark platform account.");
         const [other] = await tx.select({ id: s.organizationMemberships.id }).from(s.organizationMemberships).where(and(eq(s.organizationMemberships.userId, user.id), ne(s.organizationMemberships.status, "removed"))).limit(1);
-        if (other) throw conflict("This account already belongs to an organization on Truora.");
+        if (other) throw conflict("This account already belongs to an organization on Suremark.");
         [user] = await tx.update(s.users).set({ name, passwordHash, title: inv.designation, disabledAt: null }).where(eq(s.users.id, user.id)).returning();
         await tx.update(s.sessions).set({ revokedAt: now }).where(and(eq(s.sessions.userId, user.id), isNull(s.sessions.revokedAt)));
       } else {
@@ -694,7 +694,7 @@ export async function acceptInvitation(input: AcceptInput): Promise<{ userId: st
       return { userId: user.id, manufacturerId: inv.manufacturerId };
     });
   } catch (error) {
-    if (isUniqueViolation(error)) throw conflict("This account already belongs to an organization on Truora.");
+    if (isUniqueViolation(error)) throw conflict("This account already belongs to an organization on Suremark.");
     throw error;
   }
 }
@@ -757,7 +757,7 @@ export type ProvisionInput = {
 
 /**
  * Creates a verified manufacturer, its top "Organization Administrator" role, and a single-use
- * activation invitation for its first administrator. The only way a manufacturer joins Truora.
+ * activation invitation for its first administrator. The only way a manufacturer joins Suremark.
  */
 export async function provisionManufacturer(actor: Actor, input: ProvisionInput, baseUrl: string): Promise<InviteResult & { manufacturerId: string }> {
   await authorizePlatform(actor, "manufacturers:review");
@@ -807,7 +807,7 @@ export async function provisionManufacturer(actor: Actor, input: ProvisionInput,
         .returning();
       const [root] = await tx
         .insert(s.orgRoles)
-        .values({ manufacturerId: m.id, name: "Organization Administrator", description: "Manages the organization, its people, roles and Truora operations.", isRoot: true, createdBy: actor.userId })
+        .values({ manufacturerId: m.id, name: "Organization Administrator", description: "Manages the organization, its people, roles and Suremark operations.", isRoot: true, createdBy: actor.userId })
         .returning();
       await tx.insert(s.orgRolePermissions).values(PERMISSION_KEYS.map((permissionKey) => ({ roleId: root.id, permissionKey })));
       const [inv] = await tx

@@ -1,5 +1,5 @@
 /**
- * Public website content. Every claim here describes a capability implemented in Truora.
+ * Public website content. Every claim here describes a capability implemented in Suremark.
  * No customer names, testimonials, certifications or statistics are invented.
  */
 
@@ -25,7 +25,7 @@ export const SOLUTIONS: Solution[] = [
     short: "Let consumers and businesses confirm a product was genuinely issued and released.",
     headline: "Know whether a product is genuine, at the moment it matters.",
     intro:
-      "A buyer standing in a shop has no reliable way to tell a genuine pack from a convincing copy. Truora gives each unit an identity that anyone can check, by scanning its QR code, typing its 16-digit code, or dialling a short code on a basic phone.",
+      "A buyer standing in a shop has no reliable way to tell a genuine pack from a convincing copy. Suremark gives each unit an identity that anyone can check, by scanning its QR code, typing its 16-digit code, or dialling a short code on a basic phone.",
     problem: {
       title: "Packaging alone cannot prove authenticity",
       body: "Labels, holograms and print quality can all be imitated. When a counterfeit reaches a customer, the brand usually learns about it late, if at all, and the customer is left to judge by eye.",
@@ -34,7 +34,7 @@ export const SOLUTIONS: Solution[] = [
       { title: "A verifiable identity on every unit", body: "Each unit carries a secure QR credential and a numeric fallback code, both registered to that single unit, its batch and its manufacturer." },
       { title: "One answer on every channel", body: "QR scans, web code entry and USSD all use the same verification checks, so a consumer gets a consistent result however they check." },
       { title: "Results that reflect reality", body: "A check reports whether the identity was issued and released, and also warns about recalls, expiry, units that never left the factory and codes that look copied." },
-      { title: "Honest by design", body: "A verified identity confirms the code was issued and released. Truora says so plainly and never presents it as a statement about quality or regulatory approval." },
+      { title: "Honest by design", body: "A verified identity confirms the code was issued and released. Suremark says so plainly and never presents it as a statement about quality or regulatory approval." },
     ],
     gains: ["A simple check customers can trust", "Earlier warning when copied or unreleased codes appear in the market", "Fewer support enquiries about whether a product is real"],
     inPlatform: ["Public verification page and QR landing", "USSD checks for phones without data", "Private reporting of suspected fakes"],
@@ -46,7 +46,7 @@ export const SOLUTIONS: Solution[] = [
     short: "Assign a unique, permanent digital identity to every unit and carton.",
     headline: "One unit, one identity. Issued under control.",
     intro:
-      "Serialization gives every physical unit its own identity, connected to the carton it travels in, the batch it was produced in and the manufacturer that issued it. In Truora, identities are generated only after an independent approval.",
+      "Serialization gives every physical unit its own identity, connected to the carton it travels in, the batch it was produced in and the manufacturer that issued it. In Suremark, identities are generated only after an independent approval.",
     problem: {
       title: "Batch-level labels hide what happens to individual units",
       body: "When thousands of units share one code, a single copied label can stand in for any of them. Without unit-level identities there is no way to tell one genuine pack from another, or to know which ones were ever released.",
@@ -67,7 +67,7 @@ export const SOLUTIONS: Solution[] = [
     short: "Follow each identity through its lifecycle and see where products are checked.",
     headline: "Every journey leaves a trace. Make it visible.",
     intro:
-      "From the production line to the moment a buyer checks a pack, Truora records the events that matter: issuance, printing, quality release, recall and every consumer verification, with coarse location at state level.",
+      "From the production line to the moment a buyer checks a pack, Suremark records the events that matter: issuance, printing, quality release, recall and every consumer verification, with coarse location at state level.",
     problem: {
       title: "Most brands lose sight of products at the factory gate",
       body: "Once goods leave the warehouse, manufacturers rarely know where they end up. Diversion into unapproved markets and the resale of expired or recalled stock go unnoticed.",
@@ -75,7 +75,7 @@ export const SOLUTIONS: Solution[] = [
     approach: [
       { title: "A lifecycle for every unit", body: "Units move through reserved, printed, quality pending, active, retired and recalled states, and every transition is recorded." },
       { title: "Verification activity as a signal", body: "Each consumer check records its outcome, channel and approximate region, building a picture of where products are actually being bought." },
-      { title: "Patterns, not guesses", body: "When one code is checked in two states minutes apart, Truora opens a case for the manufacturer to investigate." },
+      { title: "Patterns, not guesses", body: "When one code is checked in two states minutes apart, Suremark opens a case for the manufacturer to investigate." },
     ],
     gains: ["Visibility of where products are verified", "Evidence for investigating diversion", "A unit-level history to support recalls"],
     inPlatform: ["Unit verification history", "Verification activity dashboards", "Suspicious activity cases"],
@@ -87,14 +87,14 @@ export const SOLUTIONS: Solution[] = [
     short: "Surface forged, copied and unreleased identities as cases for your team.",
     headline: "Find out about counterfeits before your customers do.",
     intro:
-      "Truora treats unusual verification activity as evidence. Forged codes, copied identities and labels that never left the factory become cases your compliance team can review, investigate and close.",
+      "Suremark treats unusual verification activity as evidence. Forged codes, copied identities and labels that never left the factory become cases your compliance team can review, investigate and close.",
     problem: {
       title: "Counterfeit activity is usually invisible to brands",
       body: "Fakes are discovered through complaints, if they are discovered at all. By then the damage to customers and reputation has already been done.",
     },
     approach: [
       { title: "Copied-code detection", body: "Impossible travel between checks, many devices checking one code and repeated checks on flagged identities raise a case automatically." },
-      { title: "Unreleased labels in the market", body: "If a label that was voided or rejected on the line is ever checked by a consumer, Truora raises a high-severity alert." },
+      { title: "Unreleased labels in the market", body: "If a label that was voided or rejected on the line is ever checked by a consumer, Suremark raises a high-severity alert." },
       { title: "Private consumer reports", body: "Anyone can report a product that looks wrong without sharing their name or phone number. Reports are routed to the manufacturer." },
       { title: "Evidence, not verdicts", body: "A signal opens a case for people to investigate. Operational failures never label a product as fake." },
     ],
@@ -108,7 +108,7 @@ export const SOLUTIONS: Solution[] = [
     short: "Plan, print, reconcile and release production batches with full accountability.",
     headline: "From planned batch to released stock, with every step accounted for.",
     intro:
-      "A batch in Truora is more than a lot number. It is a controlled workflow: planned against approved packaging, issued identities after approval, printed on an assigned line, reconciled against a physical count and released by quality assurance.",
+      "A batch in Suremark is more than a lot number. It is a controlled workflow: planned against approved packaging, issued identities after approval, printed on an assigned line, reconciled against a physical count and released by quality assurance.",
     problem: {
       title: "Release decisions are often made without a reconciled count",
       body: "When printed, rejected and unused labels are not reconciled, nobody can say with certainty which identities reached the market, and which should never be seen.",
@@ -129,7 +129,7 @@ export const SOLUTIONS: Solution[] = [
     short: "Keep structured product, packaging and batch information connected to every identity.",
     headline: "Product information that travels with the product.",
     intro:
-      "Every identity in Truora points back to a structured record: the product family and variant, packaging configuration, regulatory reference, batch, manufacturing and expiry dates. That record is what a consumer sees when they verify.",
+      "Every identity in Suremark points back to a structured record: the product family and variant, packaging configuration, regulatory reference, batch, manufacturing and expiry dates. That record is what a consumer sees when they verify.",
     problem: {
       title: "Product information is scattered across systems",
       body: "Batch, expiry, recall and registration details often live in different places, and rarely reach the point of sale in a form buyers can use.",
@@ -152,7 +152,7 @@ export type Industry = {
   headline: string;
   intro: string;
   challenges: { title: string; body: string }[];
-  howTruoraHelps: string[];
+  howWeHelp: string[];
   products: string;
   scene: SceneKey;
 };
@@ -169,7 +169,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Recalls that never reach the shelf", body: "When a batch is recalled, pharmacies and patients need to know immediately, wherever the pack is." },
       { title: "Expired stock in circulation", body: "Expired medicines are resold when buyers cannot easily check dates against a trusted record." },
     ],
-    howTruoraHelps: ["Unit identities bound to batch, expiry and registration reference", "Recall warnings on every channel as soon as a recall is approved", "Alerts when a code is checked in two places it cannot physically be"],
+    howWeHelp: ["Unit identities bound to batch, expiry and registration reference", "Recall warnings on every channel as soon as a recall is approved", "Alerts when a code is checked in two places it cannot physically be"],
     products: "Tablets, capsules, syrups and medical consumables",
     scene: "pharmacy",
   },
@@ -184,7 +184,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Diversion", body: "Stock intended for one market appears in another, outside approved distribution." },
       { title: "Expiry and recall visibility", body: "Consumers rarely have a reliable way to check whether a product is past its date or recalled." },
     ],
-    howTruoraHelps: ["Carton and unit identities from the same approved production plan", "Label counts checked before anything is released", "Clear expiry and recall messages for consumers"],
+    howWeHelp: ["Carton and unit identities from the same approved production plan", "Label counts checked before anything is released", "Clear expiry and recall messages for consumers"],
     products: "Bottled drinks, packaged foods, dairy and spirits",
     scene: "conveyor",
   },
@@ -198,7 +198,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Look-alike products", body: "Premium brands are copied closely enough to deceive experienced buyers." },
       { title: "Grey-market resale", body: "Genuine products move through unauthorized sellers, where storage and authenticity are uncertain." },
     ],
-    howTruoraHelps: ["Private reporting for products that look wrong", "Copied-code signals routed to the brand protection team", "A consistent verification experience in every market"],
+    howWeHelp: ["Private reporting for products that look wrong", "Copied-code signals routed to the brand protection team", "A consistent verification experience in every market"],
     products: "Skincare, fragrance, haircare and personal care",
     scene: "cosmetics",
   },
@@ -212,7 +212,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Unauthorized distribution", body: "Products leak into channels and regions the manufacturer never approved." },
       { title: "Limited consumer connection", body: "Brands rarely hear directly from the people who buy their products." },
     ],
-    howTruoraHelps: ["Verification activity by state and channel", "A clear separation between evidence and verdicts", "Exports and labels generated from persisted identity records"],
+    howWeHelp: ["Verification activity by state and channel", "A clear separation between evidence and verdicts", "Exports and labels generated from persisted identity records"],
     products: "Household goods, personal care and packaged essentials",
     scene: "pallet",
   },
@@ -221,12 +221,12 @@ export const INDUSTRIES: Industry[] = [
     name: "Manufacturing",
     short: "Make serialization part of production, with the right people on the right line.",
     headline: "Serialization that fits the way your factory already works.",
-    intro: "Truora models factories, production lines and operator assignments, so codes are requested, approved, printed and counted by the right people on the right line.",
+    intro: "Suremark models factories, production lines and operator assignments, so codes are requested, approved, printed and counted by the right people on the right line.",
     challenges: [
       { title: "Uncontrolled label printing", body: "When anyone can print labels, nobody can say which identities are legitimate." },
       { title: "Unclear accountability", body: "Production, quality and compliance decisions are hard to trace back to a person." },
     ],
-    howTruoraHelps: ["Print jobs tied to each line, so labels are never printed twice", "Independent approval before codes are issued or released", "A complete history of every production step"],
+    howWeHelp: ["Print jobs tied to each line, so labels are never printed twice", "Independent approval before codes are issued or released", "A complete history of every production step"],
     products: "Multi-site production of packaged goods",
     scene: "factory",
   },
@@ -240,7 +240,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Counterfeit inputs", body: "Fake or diluted products are sold through rural dealers where checking is difficult." },
       { title: "Limited connectivity", body: "Many buyers have basic phones and unreliable mobile data." },
     ],
-    howTruoraHelps: ["USSD checks for basic phones", "The same verification outcome on every channel", "Batch-level expiry and recall messages"],
+    howWeHelp: ["USSD checks for basic phones", "The same verification outcome on every channel", "Batch-level expiry and recall messages"],
     products: "Seed, fertilizer and crop protection",
     scene: "farm",
   },
@@ -254,7 +254,7 @@ export const INDUSTRIES: Industry[] = [
       { title: "Safety-critical counterfeits", body: "Fake parts and fluids can fail in service with serious consequences." },
       { title: "Warranty abuse", body: "Without unit identities, it is hard to confirm which items were genuinely supplied." },
     ],
-    howTruoraHelps: ["Carton-to-unit relationships for packed goods", "Verification history on every unit record", "Role-based access for distribution and service teams"],
+    howWeHelp: ["Carton-to-unit relationships for packed goods", "Verification history on every unit record", "Role-based access for distribution and service teams"],
     products: "Parts, lubricants, filters and consumables",
     scene: "industrial",
   },
@@ -281,7 +281,7 @@ export const ARTICLES: Article[] = [
     sections: [
       { heading: "Batch codes describe a group", paragraphs: ["Most products carry a batch or lot number. It tells you which production run a unit came from, which is useful for recalls and quality investigations.", "But a batch code is shared by every unit in the batch. If one label is copied, the copy is indistinguishable from thousands of genuine units."] },
       { heading: "Serialization describes a single unit", paragraphs: ["Serialization assigns each unit its own identity. That identity is linked to the batch, the carton the unit was packed in and the manufacturer that issued it.", "Because each identity exists once, a system can tell whether it was issued, whether it was released, and whether it has been checked in places that do not make sense."] },
-      { heading: "Control matters as much as uniqueness", paragraphs: ["Unique codes are only valuable if their issuance is controlled. In Truora, identities are generated only after one person requests them and another approves the request.", "Printed, rejected and unused labels are then reconciled before a batch can be released, so the set of identities that can verify as genuine is exactly the set that left the factory."] },
+      { heading: "Control matters as much as uniqueness", paragraphs: ["Unique codes are only valuable if their issuance is controlled. In Suremark, identities are generated only after one person requests them and another approves the request.", "Printed, rejected and unused labels are then reconciled before a batch can be released, so the set of identities that can verify as genuine is exactly the set that left the factory."] },
     ],
   },
   {
@@ -304,7 +304,7 @@ export const ARTICLES: Article[] = [
     minutes: 4,
     sections: [
       { heading: "Patterns that deserve attention", paragraphs: ["Some verification patterns are hard to explain innocently: the same code checked in two distant places within minutes, many different devices checking one code, or a label that was voided on the production line appearing in a shop."] },
-      { heading: "Why automation should stop short of a verdict", paragraphs: ["A genuine pack can be checked several times by different people. A shared household phone can look like many devices. Treating every signal as proof of counterfeiting would mislead customers and damage trust in genuine products.", "Truora raises these patterns as cases, with the evidence attached, for the manufacturer's compliance team to review and close."] },
+      { heading: "Why automation should stop short of a verdict", paragraphs: ["A genuine pack can be checked several times by different people. A shared household phone can look like many devices. Treating every signal as proof of counterfeiting would mislead customers and damage trust in genuine products.", "Suremark raises these patterns as cases, with the evidence attached, for the manufacturer's compliance team to review and close."] },
       { heading: "Failures should never accuse", paragraphs: ["If verification is temporarily unavailable, the right answer is to say so. A system outage should never be presented to a consumer as a counterfeit result."] },
     ],
   },
@@ -316,7 +316,7 @@ export const ARTICLES: Article[] = [
     minutes: 4,
     sections: [
       { heading: "Not everyone can scan a QR code", paragraphs: ["Smartphone verification assumes a camera, a data connection and a browser. In many markets, a large share of buyers have none of these at the point of purchase."] },
-      { heading: "A numeric fallback on every pack", paragraphs: ["Every unit in Truora carries a 16-digit code alongside its QR credential. The code can be typed on the web or entered through a USSD session on any phone, and it is checked against the same registry and lifecycle rules as a QR scan."] },
+      { heading: "A numeric fallback on every pack", paragraphs: ["Every unit in Suremark carries a 16-digit code alongside its QR credential. The code can be typed on the web or entered through a USSD session on any phone, and it is checked against the same registry and lifecycle rules as a QR scan."] },
       { heading: "The same answer everywhere", paragraphs: ["Whichever channel a buyer uses, they should get the same outcome. Consistency is what makes a verification result trustworthy."] },
     ],
   },

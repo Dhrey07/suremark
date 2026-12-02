@@ -6,13 +6,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono-face", display: "swap", weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Truora | Trust in every product", template: "%s · Truora" },
+  title: { default: "Suremark | Trust in every product", template: "%s · Suremark" },
   description:
-    "Truora gives every product a trusted digital identity, so businesses and consumers can authenticate products, trace their journeys and establish confidence at every stage.",
-  applicationName: "Truora",
+    "Suremark gives every product a trusted digital identity, so businesses and consumers can authenticate products, trace their journeys and establish confidence at every stage.",
+  applicationName: "Suremark",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f1b3a" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0f1b3a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

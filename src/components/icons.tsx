@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Truora icon set: 24px grid, 1.6 stroke, round joins. Decorative by default. */
+/** Suremark icon set: 24px grid, 1.6 stroke, round joins. Decorative by default. */
 const PATHS = {
   dashboard: <><rect x="3.5" y="3.5" width="7" height="8" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="5" rx="1.5" /><rect x="13.5" y="11.5" width="7" height="9" rx="1.5" /><rect x="3.5" y="14.5" width="7" height="6" rx="1.5" /></>,
   approvals: <><path d="M9 11.5 11.2 14 15.5 9" /><rect x="4" y="3.5" width="16" height="17" rx="2.5" /><path d="M9 3.5V2.5M15 3.5V2.5" /></>,
@@ -40,6 +40,7 @@ const PATHS = {
   bars: <><path d="M4 20h16" /><rect x="5.5" y="11" width="3" height="6.5" rx="0.8" /><rect x="10.5" y="6" width="3" height="11.5" rx="0.8" /><rect x="15.5" y="13.5" width="3" height="4" rx="0.8" /></>,
   pin: <><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 1 1 13 0c0 5.3-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></>,
+  eyeOff: <><path d="M4 4l16 16" /><path d="M9.9 5.8A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.4 7.6A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9.6 9.6 0 0 0 4.3-1" /><path d="M10 10.1a2.8 2.8 0 0 0 3.9 3.9" /></>,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   activity: <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />,
   fingerprint: <><path d="M6.5 6.5A8 8 0 0 1 20 12v1.5" /><path d="M4 11a8 8 0 0 1 .6-3M4 15.5c.3 1.2.8 2.3 1.5 3.3" /><path d="M8 12a4 4 0 0 1 8 0v1.5c0 2.5-.8 4.8-2.2 6.5" /><path d="M12 12v1.5c0 2.6-1 5-2.8 6.8M8.2 16.5c-.2 1.1-.6 2.1-1.2 3" /></>,

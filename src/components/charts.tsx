@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Validated against the light chart surface (CVD ΔE 33, contrast ≥ 3:1). See dataviz validator.
 const BLUE = "#3a62f5";
@@ -46,7 +46,7 @@ function niceMax(v: number) {
 function TableFallback({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
     <details className="mt-3 text-xs text-navy-400">
-      <summary className="cursor-pointer select-none hover:text-navy-700">Show as table</summary>
+      <summary className="-my-2 inline-block cursor-pointer select-none py-2 hover:text-navy-700">Show as table</summary>
       <table className="tabular mt-2 w-full max-w-sm">
         <thead>
           <tr className="border-b border-line text-left">
@@ -85,64 +85,80 @@ export function DailyColumns({ data, label }: { data: { date: string; label: str
 export function StackedDaily({ data, label, series, single = false }: { data: { date: string; label: string; a: number; b: number }[]; label: string; series: [string, string]; single?: boolean }) {
   const [tip, setTip] = useState<Tip>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const W = 720;
-  const H = 220;
+  const box = useRef<HTMLDivElement>(null);
+  // Draw in real pixels at the container's width so labels stay legible on any screen.
+  const [W, setW] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setW(Math.round(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const narrow = W > 0 && W < 520;
+  const H = narrow ? 180 : 220;
   const pad = { l: 34, r: 8, t: 10, b: 24 };
   const max = niceMax(Math.max(1, ...data.map((d) => d.a + d.b)));
-  const band = (W - pad.l - pad.r) / Math.max(1, data.length);
-  const bw = Math.min(22, Math.max(3, band * 0.62));
+  const band = (Math.max(W, 1) - pad.l - pad.r) / Math.max(1, data.length);
+  const bw = Math.min(22, Math.max(2, band * 0.62));
   const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
   const ticks = [0, max / 2, max];
-  const labelEvery = Math.max(1, Math.ceil(data.length / 7));
+  // Roughly one date label per 64px, never overlapping.
+  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor((W - pad.l) / 64))));
+  const clampX = (x: number) => Math.min(Math.max(x, 76), Math.max(76, W - 76));
   return (
-    <div className="relative">
+    <div className="relative" ref={box}>
       {!single && (
-        <div className="mb-3 flex flex-wrap gap-4 text-xs text-navy-500" aria-hidden>
+        <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-navy-500" aria-hidden>
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: BLUE }} />{series[0]}</span>
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: AMBER }} />{series[1]}</span>
         </div>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label} onPointerLeave={() => { setTip(null); setHover(null); }}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? AXIS : GRID} strokeWidth={1} />
-            <text x={pad.l - 8} y={y(t) + 3.5} textAnchor="end" fontSize={10} fill={MUTED} className="tabular">{compact(t)}</text>
-          </g>
-        ))}
-        {data.map((d, i) => {
-          const x = pad.l + i * band + (band - bw) / 2;
-          const base = y(0);
-          const topA = y(d.a);
-          const topB = y(d.a + d.b);
-          const show = (e: { currentTarget: SVGGElement }) => {
-            const box = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
-            const scale = box.width / W;
-            setHover(d.date);
-            setTip({
-              x: (x + bw / 2) * scale,
-              y: topB * scale,
-              title: d.label,
-              lines: single
-                ? [{ label: series[0], value: d.a.toLocaleString() }]
-                : [
-                    { label: series[0], value: d.a.toLocaleString(), color: BLUE },
-                    { label: series[1], value: d.b.toLocaleString(), color: AMBER },
-                  ],
-            });
-          };
-          const dim = hover && hover !== d.date ? 0.45 : 1;
-          return (
-            <g key={d.date} tabIndex={0} onPointerEnter={show} onFocus={show} onBlur={() => { setTip(null); setHover(null); }} className="outline-none">
-              <rect x={pad.l + i * band} y={pad.t} width={band} height={H - pad.t - pad.b} fill="transparent" />
-              {d.a > 0 && <path d={d.b > 0 ? `M${x},${base} V${topA} H${x + bw} V${base} Z` : roundedTop(x, topA, bw, base, Math.min(4, base - topA))} fill={BLUE} opacity={dim} />}
-              {d.b > 0 && <path d={roundedTop(x, topB, bw, topA - (d.a > 0 ? 2 : 0), Math.min(4, topA - topB))} fill={AMBER} opacity={dim} />}
-              {(i % labelEvery === 0 || i === data.length - 1) && (data.length - 1 - i >= labelEvery / 2 || i === data.length - 1) && (
-                <text x={x + bw / 2} y={H - 7} textAnchor="middle" fontSize={10} fill={MUTED}>{d.label}</text>
-              )}
+      {W === 0 ? (
+        <div style={{ height: 220 }} className="max-sm:!h-[180px]" aria-hidden />
+      ) : (
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block touch-pan-y" role="img" aria-label={label} onPointerLeave={(e) => { if (e.pointerType === "touch") return; setTip(null); setHover(null); }}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? AXIS : GRID} strokeWidth={1} />
+              <text x={pad.l - 8} y={y(t) + 3.5} textAnchor="end" fontSize={11} fill={MUTED} className="tabular">{compact(t)}</text>
             </g>
-          );
-        })}
-      </svg>
+          ))}
+          {data.map((d, i) => {
+            const x = pad.l + i * band + (band - bw) / 2;
+            const base = y(0);
+            const topA = y(d.a);
+            const topB = y(d.a + d.b);
+            const show = () => {
+              setHover(d.date);
+              setTip({
+                x: clampX(x + bw / 2),
+                y: topB,
+                title: d.label,
+                lines: single
+                  ? [{ label: series[0], value: d.a.toLocaleString() }]
+                  : [
+                      { label: series[0], value: d.a.toLocaleString(), color: BLUE },
+                      { label: series[1], value: d.b.toLocaleString(), color: AMBER },
+                    ],
+              });
+            };
+            const dim = hover && hover !== d.date ? 0.45 : 1;
+            return (
+              <g key={d.date} tabIndex={0} onPointerEnter={show} onPointerDown={show} onFocus={show} onBlur={() => { setTip(null); setHover(null); }} className="outline-none">
+                <rect x={pad.l + i * band} y={pad.t} width={band} height={H - pad.t - pad.b} fill="transparent" />
+                {d.a > 0 && <path d={d.b > 0 ? `M${x},${base} V${topA} H${x + bw} V${base} Z` : roundedTop(x, topA, bw, base, Math.min(4, base - topA, bw / 2))} fill={BLUE} opacity={dim} />}
+                {d.b > 0 && <path d={roundedTop(x, topB, bw, topA - (d.a > 0 ? 2 : 0), Math.min(4, topA - topB, bw / 2))} fill={AMBER} opacity={dim} />}
+                {(i % labelEvery === 0 || i === data.length - 1) && (data.length - 1 - i >= labelEvery / 2 || i === data.length - 1) && (
+                  <text x={Math.min(Math.max(x + bw / 2, pad.l + 14), W - 18)} y={H - 7} textAnchor="middle" fontSize={11} fill={MUTED}>{d.label}</text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
       <Tooltip tip={tip} />
       <TableFallback head={single ? ["Day", series[0]] : ["Day", series[0], series[1]]} rows={data.map((d) => (single ? [d.label, d.a] : [d.label, d.a, d.b]))} />
     </div>
@@ -163,7 +179,7 @@ export function BarList({ rows, unit }: { rows: { key: string; label: string; va
           onFocus={() => setHover(r.key)}
           onBlur={() => setHover(null)}
           title={`${r.label}: ${r.value.toLocaleString()} ${unit}`}
-          className="grid grid-cols-[minmax(6rem,11rem)_1fr] items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="grid grid-cols-[minmax(0,9.5rem)_1fr] items-center gap-3 rounded-md sm:grid-cols-[minmax(6rem,11rem)_1fr] outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           <span className="truncate text-[13px] text-navy-600">
             {r.tag && <span className="mr-1.5 inline-block w-3 text-center font-semibold text-navy-800">{r.tag}</span>}

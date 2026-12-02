@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Box, Carton, Cylinder, GableRoof, Pallet, PALETTE, Plate, project, QrMark, SawRoof, Truck, WallLeft, WallRight, type Iso, type Vec } from "./iso";
 
 /*
@@ -10,7 +10,6 @@ import { Box, Carton, Cylinder, GableRoof, Pallet, PALETTE, Plate, project, QrMa
  */
 
 const W = 1280;
-const H = 560;
 const VIEW_Y = 140;
 const VIEW_H = 340;
 const ISO: Iso = { k: 26, ox: 640, oy: 0 };
@@ -274,5 +273,116 @@ export function LogisticsJourney({ className }: { className?: string }) {
         );
       })}
     </svg>
+  );
+}
+
+/* Per-stage framing for the small-screen journey: [x, y, width, height] in scene coordinates. */
+const FRAME_TUNING: Record<number, [number, number, number]> = {
+  // stage index: [left offset, top offset, width]; height keeps a 25:18 ratio
+  1: [-128, -176, 256],
+  2: [-110, -146, 220],
+  3: [-80, -104, 160],
+  4: [-122, -150, 236],
+  7: [-74, -96, 148],
+};
+const FRAMES: [number, number, number, number][] = STAGES.map((s, i) => {
+  const [dx, dy, w] = FRAME_TUNING[i] ?? [-104, -132, 208];
+  return [s.at[0] + dx, s.at[1] + dy, w, Math.round((w * 18) / 25)];
+});
+
+/**
+ * Small-screen journey: the same eight checkpoints as swipeable cards, each with its own scene at
+ * a readable size, plus a tappable progress track. No auto-scrolling; nothing moves under the
+ * reader's finger. Reduced motion only affects the smooth scroll.
+ */
+export function JourneyCarousel() {
+  const reduced = usePrefersReducedMotion();
+  const list = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const onScroll = () => {
+      const cards = [...el.children] as HTMLElement[];
+      const anchor = el.scrollLeft + el.clientWidth * 0.3;
+      let current = 0;
+      cards.forEach((c, i) => c.offsetLeft - cards[0].offsetLeft <= anchor && (current = i));
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) current = cards.length - 1;
+      setActive(current);
+    };
+    onScroll();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const go = (i: number) => {
+    const el = list.current;
+    const card = el?.children[i] as HTMLElement | undefined;
+    if (!el || !card) return;
+    const first = el.children[0] as HTMLElement;
+    el.scrollTo({ left: card.offsetLeft - first.offsetLeft, behavior: reduced ? "auto" : "smooth" });
+  };
+
+  return (
+    <section aria-labelledby="journey-carousel-title">
+      <h2 id="journey-carousel-title" className="sr-only">A product&apos;s journey through the supply chain</h2>
+      <div className="mx-auto max-w-[76rem] px-5 sm:px-8">
+        <div className="relative flex items-center justify-between">
+          <span className="absolute inset-x-[1.1rem] top-1/2 h-px -translate-y-1/2 bg-line-strong" aria-hidden />
+          <span className="absolute left-[1.1rem] top-1/2 h-px -translate-y-1/2 bg-navy-900 transition-[width] duration-500" style={{ width: `calc((100% - 2.2rem) * ${active / (STAGES.length - 1)})` }} aria-hidden />
+          {STAGES.map((s, i) => (
+            <button
+              key={s.n}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={`Show stage ${Number(s.n)}, ${s.name}`}
+              aria-current={i === active ? "step" : undefined}
+              className="relative flex size-[2.2rem] items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              <span
+                className={[
+                  "block rounded-full border transition-all duration-300",
+                  i === active ? "size-3 border-transparent" : "size-2.5 bg-paper",
+                  i <= active ? (s.tone === "teal" ? "border-signal-500 bg-signal-500" : "border-navy-900 bg-navy-900") : "border-navy-300",
+                ].join(" ")}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ol ref={list} className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-px-5 px-5 pb-1 sm:scroll-px-8 sm:px-8" aria-label="Journey stages">
+        {STAGES.map((s, i) => {
+          const [x, y, w, h] = FRAMES[i];
+          const teal = s.tone === "teal";
+          return (
+            <li key={s.n} className="w-[78%] max-w-[19rem] shrink-0 snap-start overflow-hidden rounded-lg border border-line bg-white" aria-label={`Stage ${Number(s.n)} of ${STAGES.length}: ${s.name}`}>
+              <svg viewBox={`${x} ${y} ${w} ${h}`} className="block h-auto w-full bg-mist" aria-hidden>
+                <GroundGrid />
+                <StageArt index={i} />
+                {i === 2 && <QrMark cx={s.at[0] - 46} cy={s.at[1] - 98} size={16} />}
+                <circle cx={s.at[0]} cy={s.at[1]} r={4.2} fill="#ffffff" stroke={teal ? PALETTE.teal : PALETTE.navy} strokeWidth={1.6} />
+              </svg>
+              <div className="border-t border-line px-4 py-3.5">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-mono text-[12px] text-navy-400">{s.n}</span>
+                  <span className="text-[15px] text-navy-900">{s.name}</span>
+                </div>
+                <div className="mt-1.5 flex items-center gap-2 text-[13.5px] text-ink-soft">
+                  <span className={`size-1.5 shrink-0 rounded-full ${teal ? "bg-signal-500" : s.key ? "bg-brand-500" : "bg-navy-300"}`} aria-hidden />
+                  {s.event}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+        <li aria-hidden className="w-1 shrink-0" />
+      </ol>
+      <p className="mx-auto mt-3 flex max-w-[76rem] items-center justify-between px-5 text-[13px] text-ink-soft sm:px-8" aria-live="polite">
+        <span>Swipe to follow the journey</span>
+        <span className="tabular">{String(active + 1).padStart(2, "0")} of {String(STAGES.length).padStart(2, "0")}</span>
+      </p>
+    </section>
   );
 }
