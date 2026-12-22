@@ -155,7 +155,8 @@ Result: 87 of 88 pass on the isolated test database. The one failure is the pre-
 
 ## 9. Remaining dependencies and decisions
 
-- **Supabase:** migration 0013 is not applied to the hosted database. The application now reads the new tables on every signed-in request, so it must be applied before this code is deployed or run against Supabase.
+- **Supabase:** migration 0013 was applied to the hosted database on 22 December 2026. Existing records were unchanged. The hosted database also records one migration that is not in this repository; its only schema effect is an extra `telegram` value in `verification_channel`.
+- **QA staffing:** inspection and release need two different people, so each manufacturer needs at least two members who can release. The hosted organization currently has one QA Officer, so new batches cannot be released until a second is added.
 - **Escalation scheduling:** `/api/cron/escalations` needs `CRON_SECRET` and a scheduler (for example Vercel Cron).
 - **Notifications** are in-app only; email or SMS delivery for workflow events is not connected.
 - **QA evidence files:** no file storage is connected; inspections and holds store evidence references (document or photo IDs).
