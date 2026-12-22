@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
 import { getPrintJob } from "@/lib/queries";
 import { requireActor } from "@/lib/session";
-import { finishPrintJobAction, rejectLabelAction, runLineAction, startPrintJobAction } from "../../actions";
+import { finishPrintJobAction, rejectLabelAction, replaceLabelAction, reportInterruptionAction, runLineAction, startPrintJobAction } from "../../actions";
 
 const CELL: Record<string, string> = {
   RESERVED: "bg-navy-200",
@@ -45,7 +45,7 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
           <span className="flex flex-wrap items-center gap-3">
             Print job · <span className="font-mono">{batch.lot}</span>
             <Badge tone={job.status === "completed" ? "neutral" : job.status === "in_progress" ? "blue" : "amber"}>
-              {job.status === "in_progress" ? "In progress" : job.status === "ready" ? "Ready" : "Completed"}
+              {job.status === "in_progress" ? "In progress" : job.status === "ready" ? "Ready" : job.status === "held" ? "Held" : job.status === "interrupted" ? "Interrupted" : "Completed"}
             </Badge>
           </span>
         }
@@ -55,7 +55,11 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
-          {job.status === "completed" ? (
+          {job.status === "held" || job.status === "interrupted" ? (
+            <Notice tone="amber" title={job.status === "held" ? "Production held" : "Run interrupted"}>
+              Printing has stopped. Someone with authority to resume production must check the physical output and record a decision on the batch page before the job can be started again.
+            </Notice>
+          ) : job.status === "completed" ? (
             <Notice tone="green" title="Run finished">
               Completed {formatDateTime(job.completedAt)}. Unused identities were voided. Reconciliation and QA release happen on the batch page.
             </Notice>
@@ -118,6 +122,25 @@ export default async function PrintJobPage({ params }: { params: Promise<{ id: s
                     <input name="reason" required className={inputClass} defaultValue="Torn during packing" />
                   </Field>
                   <SubmitButton variant="secondary">Reject label</SubmitButton>
+                </ActionForm>
+                <details className="border-t border-line px-5 py-4 text-sm">
+                  <summary className="cursor-pointer text-navy-700">Reprint a damaged label instead</summary>
+                  <p className="mt-2 text-[13px] leading-5 text-navy-500">The damaged label is retired and a spare identity from this approved allocation replaces it, so two valid labels never share an identity.</p>
+                  <ActionForm action={replaceLabelAction} className="mt-3 grid gap-4 sm:grid-cols-[8rem_1fr_auto] sm:items-end" resetOnSuccess>
+                    <input type="hidden" name="jobId" value={job.id} />
+                    <Field label="Damaged label #"><input name="labelIndex" type="number" min={1} max={job.quantity} required className={inputClass} /></Field>
+                    <Field label="Reason"><input name="reason" required className={inputClass} placeholder="e.g. Smudged during application" /></Field>
+                    <SubmitButton variant="secondary">Retire and reprint</SubmitButton>
+                  </ActionForm>
+                </details>
+              </Card>
+              <Card>
+                <CardHeader icon="alert" title="Report an interruption" description="Printer fault, power or network failure, jam or a partial print. Printing stops until the output is checked." />
+                <ActionForm action={reportInterruptionAction} className="grid gap-4 p-5 sm:grid-cols-[10rem_1fr]">
+                  <input type="hidden" name="jobId" value={job.id} />
+                  <Field label="Last confirmed label #"><input name="lastConfirmedLabel" type="number" min={1} max={job.quantity} className={inputClass} /></Field>
+                  <Field label="What happened"><input name="reason" required className={inputClass} placeholder="e.g. Power failure mid-roll" /></Field>
+                  <div className="sm:col-span-2"><SubmitButton variant="secondary">Stop and report interruption</SubmitButton></div>
                 </ActionForm>
               </Card>
               <Card>

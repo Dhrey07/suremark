@@ -6,6 +6,7 @@ import {
   finishPrintJob,
   getPrintLabels,
   reconcileBatch,
+  recordInspection,
   releaseBatch,
   requestAllocation,
   runLineSimulation,
@@ -42,7 +43,8 @@ export async function releasedBatch(t: Tenant, opts: { quantity?: number; smudge
   const labels = await getPrintLabels(op, printJobId);
   const sim = await runLineSimulation(op, printJobId, randomUUID(), { smudged: opts.smudged ?? 0, holdBack: opts.holdBack ?? 0 });
   await finishPrintJob(op, printJobId);
-  await reconcileBatch(t.actors.productionManager, batch.id, sim.printed, "");
-  await releaseBatch(t.actors.qa, batch.id, true, "Samples inspected, conforms");
+  await reconcileBatch(t.actors.qa, batch.id, sim.printed, "");
+  await recordInspection(t.actors.qa, batch.id, { outcome: "pass", sampleSize: Math.min(10, sim.printed), samplingMethod: "Random sample across the run" });
+  await releaseBatch(t.actors.qaRelease, batch.id, true, "Inspection reviewed, conforms");
   return { batch, printJobId, labels, sim };
 }

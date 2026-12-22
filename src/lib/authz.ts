@@ -15,37 +15,37 @@ export const ROLES: Record<string, RoleTemplate> = {
   owner: {
     label: "Organization Owner",
     scope: "Organization",
-    permissions: ["batch:view", "batch:create", "identity:allocate:request", "identity:allocate:approve", "print_job:export", "recall:approve", "risk:manage", "audit:read", "team:view", "catalog:manage", "team:invite", "team:manage", "roles:manage", "org:manage"],
+    permissions: ["batch:view", "batch:create", "identity:allocate:request", "identity:allocate:approve", "print_job:export", "recall:approve", "risk:manage", "audit:read", "team:view", "catalog:manage", "team:invite", "team:manage", "roles:manage", "org:manage", "batch:hold_resolve", "batch:suspend", "delegation:manage", "policy:manage"],
   },
   admin: {
     label: "Organization Admin",
     scope: "Organization",
-    permissions: ["batch:view", "catalog:manage", "team:view", "team:invite", "team:manage", "roles:manage", "org:manage"],
+    permissions: ["batch:view", "catalog:manage", "team:view", "team:invite", "team:manage", "roles:manage", "org:manage", "delegation:manage", "policy:manage"],
   },
   factory_manager: {
     label: "Factory Manager",
     scope: "Assigned factories",
-    permissions: ["batch:view", "batch:create", "identity:allocate:approve"],
+    permissions: ["batch:view", "batch:create", "identity:allocate:approve", "batch:hold_resolve", "production:resume", "label_stock:manage"],
   },
   production_manager: {
     label: "Production Manager",
     scope: "Assigned factories/lines",
-    permissions: ["batch:view", "batch:create", "identity:allocate:request", "print_job:export", "batch:reconcile"],
+    permissions: ["batch:view", "batch:create", "identity:allocate:request", "print_job:export", "batch:reconcile", "carton:aggregate", "distribution:record", "label_stock:manage"],
   },
   line_operator: {
     label: "Line Operator",
     scope: "Assigned lines",
-    permissions: ["batch:view", "print_job:execute", "print_job:export", "unit:report_printed", "unit:report_rejected"],
+    permissions: ["batch:view", "print_job:execute", "print_job:export", "unit:report_printed", "unit:report_rejected", "carton:aggregate"],
   },
   qa_officer: {
     label: "Quality Assurance Officer",
     scope: "Assigned factories",
-    permissions: ["batch:view", "print_job:export", "unit:report_rejected", "batch:reconcile", "batch:release"],
+    permissions: ["batch:view", "print_job:export", "unit:report_rejected", "batch:reconcile", "qa:inspect", "batch:release"],
   },
   compliance_officer: {
     label: "Compliance Officer",
     scope: "Organization",
-    permissions: ["batch:view", "recall:initiate", "risk:manage", "audit:read"],
+    permissions: ["batch:view", "recall:initiate", "risk:manage", "audit:read", "batch:suspend"],
   },
   auditor: {
     label: "Auditor",
@@ -70,6 +70,8 @@ export type Membership = {
   grants: Grant[];
   /** Custom organization role. When present, its permissions replace the legacy role templates. */
   orgRole?: { id: string; name: string; permissions: Permission[] } | null;
+  /** Active, time-bound delegations granted to this member (named authoriser, audited). */
+  delegations?: { id: string; permissions: Permission[]; factoryId: string | null; expiresAt: Date }[];
 };
 
 export type Actor = {
@@ -89,10 +91,17 @@ export type Scope = { manufacturerId: string; factoryId?: string | null; lineId?
  * mapped to a custom role keep their legacy template permissions. Hierarchy never grants access.
  */
 export function memberPermissions(m: Membership | null): Set<Permission> {
-  if (m?.orgRole) return new Set(m.orgRole.permissions);
-  const set = new Set<Permission>();
-  for (const role of m?.roles ?? []) for (const p of ROLES[role]?.permissions ?? []) set.add(p);
+  const set = new Set<Permission>(m?.orgRole ? m.orgRole.permissions : []);
+  if (!m?.orgRole) for (const role of m?.roles ?? []) for (const p of ROLES[role]?.permissions ?? []) set.add(p);
   return set;
+}
+
+/** A delegation covers a permission within its factory (or organization-wide when no factory is set). */
+function delegationCovers(m: Membership, permission: Permission, scope?: Scope) {
+  const now = Date.now();
+  return (m.delegations ?? []).some(
+    (d) => d.permissions.includes(permission) && d.expiresAt.getTime() > now && (!scope || (scope.manufacturerId === m.manufacturerId && (!d.factoryId || d.factoryId === scope.factoryId))),
+  );
 }
 
 export function templatePermissions(roleKeys: string[]): Set<Permission> {
@@ -114,8 +123,11 @@ export function covers(m: Membership, scope: Scope): boolean {
 /** Synchronous check for UI composition. Server mutations must call `authorize`. */
 export function can(actor: Actor | null, permission: Permission, scope?: Scope): boolean {
   const m = actor?.membership;
-  if (!m || !memberPermissions(m).has(permission)) return false;
-  return scope ? covers(m, scope) : true;
+  if (!m) return false;
+  if (memberPermissions(m).has(permission) && (!scope || covers(m, scope))) return true;
+  // Delegation adds a named, time-bound permission. It never bypasses separation of duties:
+  // `requireIndependent` compares user ids regardless of how a permission was obtained.
+  return delegationCovers(m, permission, scope);
 }
 
 export function canPlatform(actor: Actor | null, permission: PlatformPermission): boolean {

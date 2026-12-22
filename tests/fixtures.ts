@@ -53,6 +53,7 @@ export async function makeTenant(alias: string) {
     operator: await user("op", [{ key: "line_operator", grants: ["line"] }]),
     operatorLine2: await user("op2", [{ key: "line_operator", grants: ["line"] }], line2.id),
     qa: await user("qa", [{ key: "qa_officer", grants: ["factory"] }]),
+    qaRelease: await user("qa2", [{ key: "qa_officer", grants: ["factory"] }]),
     compliance: await user("co", [{ key: "compliance_officer", grants: ["org"] }]),
     auditor: await user("au", [{ key: "auditor", grants: ["org"] }]),
   };

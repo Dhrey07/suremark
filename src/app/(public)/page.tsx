@@ -8,19 +8,19 @@ import { ArrowLink, Body, Container, DemoBand, H2, H3, Kicker, Lead, PrimaryLink
 import { INDUSTRIES, SOLUTIONS } from "@/content/site";
 
 const STEPS = [
-  { title: "Register the product", body: "Add the product family, variant, packaging and regulatory reference. Suremark assigns a permanent product code." },
-  { title: "Plan the batch", body: "Production plans a batch against approved packaging, on a specific site and line, with its dates and quantities." },
-  { title: "Issue identities", body: "One person requests unit identities and another approves. Only then are unique identities generated." },
-  { title: "Print and reconcile", body: "Labels are printed on the assigned line, damaged ones are retired, and counts must balance before release." },
-  { title: "Release to market", body: "Quality assurance releases the batch. From that moment, its units verify as genuine on every channel." },
-  { title: "Verify and learn", body: "Buyers check products by QR, code or USSD. Each check is recorded and unusual patterns open a case." },
+  { title: "Register the product", body: "Record the product, its packaging and registration once; Suremark assigns a permanent code." },
+  { title: "Plan the batch", body: "Plan each production run on a named site and line." },
+  { title: "Issue identities", body: "One person requests identities and a second approves before any are created." },
+  { title: "Print and reconcile", body: "Every printed, damaged and unused label is accounted for before QA." },
+  { title: "Release to market", body: "QA inspects the batch, then a different person releases it for verification." },
+  { title: "Verify and learn", body: "Every check is recorded, and unusual patterns open a case for your team." },
 ];
 
 const TRUST: { icon: IconName; title: string; body: string }[] = [
-  { icon: "building", title: "Isolated workspaces", body: "Each manufacturer works in its own workspace. Data from one organization is never visible to another." },
-  { icon: "users", title: "Independent approvals", body: "Identity issuance, quality release and recalls each require a second, independent person." },
-  { icon: "audit", title: "A complete decision history", body: "Every action, including refusals, is recorded with who took it and when, in a history that cannot be edited." },
-  { icon: "lock", title: "Privacy for buyers", body: "Checking a product never requires an account, a name or a phone number. Location is kept at state level." },
+  { icon: "building", title: "Isolated workspaces", body: "Each manufacturer’s data stays in its own workspace." },
+  { icon: "users", title: "Independent approvals", body: "Issuing identities, releasing batches and recalls each need a second person." },
+  { icon: "audit", title: "A complete decision history", body: "Every action, including refusals, is recorded and cannot be edited." },
+  { icon: "lock", title: "Privacy for buyers", body: "No account, name or phone number is needed to check a product." },
 ];
 
 export default function Home() {
@@ -62,14 +62,14 @@ export default function Home() {
           <Reveal>
             <Kicker>What Suremark does</Kicker>
             <Statement className="mt-6">
-              Suremark connects each physical product to <em>a digital identity it carries for life</em>, so manufacturers know which units left the factory, and buyers can check that what they hold is genuine.
+              Suremark links each unit to <em>a record only its manufacturer can issue</em>, so it can be checked anywhere and traced from the line to the buyer.
             </Statement>
           </Reveal>
           <div className="mt-16 grid gap-10 border-t border-line pt-10 md:grid-cols-3">
             {[
-              ["Identity", "Every unit and carton receives a unique identity, issued under control and never reused."],
-              ["Authentication", "Anyone can verify a product by scanning its QR code, typing its 16-digit code or using USSD."],
-              ["Traceability", "Lifecycle events and verification activity show where products are and where they are being checked."],
+              ["Identity", "A unique identity for every unit and carton, issued under control and never reused."],
+              ["Authentication", "Anyone can check a product by QR scan, 16-digit code or USSD."],
+              ["Traceability", "See where products are and where they are being checked."],
             ].map(([t, b], i) => (
               <Reveal key={t} delay={i * 80}>
                 <H3>{t}</H3>
@@ -105,7 +105,7 @@ export default function Home() {
       {/* Capabilities */}
       <Section tone="white" border>
         <Container>
-          <SplitRow kicker="Capabilities" title="One platform for identity, authentication and visibility." aside={<Body>Each capability is available in Suremark today, inside a single manufacturer workspace.</Body>}>
+          <SplitRow kicker="Capabilities" title="One platform for identity, authentication and visibility." aside={<Body>All in one manufacturer workspace.</Body>}>
             <ul className="divide-y divide-line border-y border-line">
               {SOLUTIONS.map((s) => (
                 <li key={s.slug}>
@@ -128,8 +128,8 @@ export default function Home() {
         <Container>
           <Reveal className="max-w-2xl">
             <Kicker>Product identity</Kicker>
-            <H2 className="mt-4">How a single unit connects to everything behind it.</H2>
-            <Lead className="mt-5">A unit identity is not a standalone code. It belongs to a carton, a batch, a product and a manufacturer, and it carries that context into every verification.</Lead>
+            <H2 className="mt-4">Every unit connects to everything behind it.</H2>
+            <Lead className="mt-5">Each unit has its own identity, linked to its carton, batch, product and manufacturer.</Lead>
           </Reveal>
           <Reveal className="mt-14" delay={80}>
             <ProductHierarchyDiagram />
@@ -171,9 +171,8 @@ export default function Home() {
         <Container>
           <SplitRow kicker="Why it matters" title="Trust should not depend on how convincing a label looks.">
             <div className="space-y-6">
-              <Body className="text-[1.05rem]">Packaging tells people what a product claims to be. It cannot tell them whether it was actually made, released and sold by the brand on the label. Labels, seals and print quality can all be imitated.</Body>
-              <Body className="text-[1.05rem]">When products carry identities that only their manufacturer can issue, the question changes from &ldquo;does this look right?&rdquo; to &ldquo;does this check out?&rdquo;. Copied, unreleased, recalled and expired products become visible, to buyers and to the brand.</Body>
-              <Body className="text-[1.05rem]">That visibility protects customers, supports recalls and gives manufacturers evidence to act on, without asking buyers to download an app or share personal details.</Body>
+              <Body className="text-[1.05rem]">Labels, seals and packaging can be copied.</Body>
+              <Body className="text-[1.05rem]">When a product can be checked against its manufacturer&rsquo;s own records, copied, unreleased, recalled and expired products show up, for buyers and for the brand, with no app or personal details needed.</Body>
             </div>
           </SplitRow>
         </Container>
@@ -186,7 +185,7 @@ export default function Home() {
             <Reveal className="max-w-2xl">
               <Kicker>Technology</Kicker>
               <H2 className="mt-4">A platform designed so a genuine result cannot be faked.</H2>
-              <Lead className="mt-5">Identities are issued and verified inside the platform. Workspaces and buyers see the outcome they are entitled to, never the mechanisms behind it.</Lead>
+              <Lead className="mt-5">Identities are issued and checked inside the platform. People see the result, never the mechanism.</Lead>
             </Reveal>
             <Reveal delay={80}><ArrowLink href="/technology">How the technology works</ArrowLink></Reveal>
           </div>

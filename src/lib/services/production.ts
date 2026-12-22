@@ -11,10 +11,10 @@ import { isUniqueViolation, uuidFrom } from "../db-errors";
 import { conflict, forbidden, invalid, notFound } from "../errors";
 import { kms } from "../kms";
 import { lagosToday } from "../dates";
+import { batchParticipants, getPolicy, notifyHolders, QA_REASONS, RECONCILIATION_REASONS, SUSPENSION_REASONS } from "./support";
 
 const ISSUANCE_CHUNK = 500;
 const MAX_ALLOCATION = 5000;
-const OVERAGE_PERCENT = 10; // labels may exceed planned output to absorb spoilage
 const LEASE_HOURS = 8;
 
 function tenantOf(actor: Actor): string {
@@ -227,9 +227,11 @@ export async function requestAllocation(actor: Actor, batchId: string, quantity:
     const batch = await loadBatch(tx, actor, batchId, true);
     await authorize(actor, "identity:allocate:request", batchScope(batch), { type: "batch", id: batch.id });
     if (batch.status !== "draft") throw conflict("Identities can only be requested for a draft batch.");
-    const max = batch.plannedQuantity + Math.floor(batch.plannedQuantity * OVERAGE_PERCENT / 100);
+    // Spare labels absorb spoilage and controlled reprints; the allowance is the manufacturer's policy.
+    const policy = await getPolicy(tx, batch.manufacturerId);
+    const max = batch.plannedQuantity + Math.floor((batch.plannedQuantity * policy.spareAllowancePercent) / 100);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > max) {
-      throw invalid(`Request between 1 and ${max} identities (planned quantity + 10% spoilage allowance).`);
+      throw invalid(`Request between 1 and ${max} identities (planned quantity + ${policy.spareAllowancePercent}% spare allowance set in your operating policy).`);
     }
     const [request] = await tx
       .insert(schema.approvalRequests)
@@ -252,6 +254,16 @@ export async function requestAllocation(actor: Actor, batchId: string, quantity:
       resourceId: batch.id,
       decision: "allow",
       detail: { approvalRequestId: request.id, quantity },
+    });
+    await notifyHolders(tx, {
+      manufacturerId: batch.manufacturerId,
+      permission: "identity:allocate:approve",
+      scope: batchScope(batch),
+      kind: "identity_request",
+      title: `Identity request for ${batch.lot}`,
+      body: `${actor.name} requested ${quantity.toLocaleString()} identities. An independent approval is needed.`,
+      href: "/app/approvals",
+      exclude: [actor.userId],
     });
     return request;
   });
@@ -299,6 +311,7 @@ export async function decideAllocation(actor: Actor, requestId: string, approve:
         decision: "allow",
         detail: { approvalRequestId: request.id, reason },
       });
+      await tx.insert(schema.notifications).values({ userId: request.requesterId, manufacturerId: batch.manufacturerId, kind: "identity_request_rejected", title: `Identity request for ${batch.lot} rejected`, body: reason.trim(), href: `/app/batches/${batch.id}` });
       return { approved: false as const, batch, request, quantity: 0 };
     }
 
@@ -360,6 +373,7 @@ export async function decideAllocation(actor: Actor, requestId: string, approve:
         decision: "allow",
         detail: { approvalRequestId: prepared.request.id, allocationId: allocation.id, quantity: prepared.quantity, issuedCount, printJobId: job.id, manifestHash: job.manifestHash.toString("hex"), keyVersion: job.keyVersion, credentialProtocol: "CUIS" },
       });
+      await tx.insert(schema.notifications).values({ userId: prepared.request.requesterId, manufacturerId: batch.manufacturerId, kind: "identity_request_approved", title: `Identities issued for ${batch.lot}`, body: `${issuedCount.toLocaleString()} identities were approved and issued. The print job is ready.`, href: `/app/batches/${batch.id}` });
       return { approved: true as const, printJobId: job.id };
     });
   } catch (error) {
@@ -511,11 +525,20 @@ export async function startPrintJob(actor: Actor, jobId: string) {
     const now = new Date();
     const leasedByOther = job.leaseHolder && job.leaseHolder !== actor.userId && job.leaseExpiresAt && job.leaseExpiresAt > now;
     if (job.status === "completed") throw conflict("This print job is already completed.");
+    if (job.status === "interrupted" || job.status === "held") {
+      throw conflict(`This print job is ${job.status === "held" ? "held after the camera failure threshold was exceeded" : "interrupted"}. A physical check and an authorized resume decision are needed first.`);
+    }
     if (leasedByOther) throw conflict("Another operator holds the lease for this print job.");
     await tx
       .update(schema.printJobs)
       .set({ status: "in_progress", leaseHolder: actor.userId, leaseExpiresAt: new Date(now.getTime() + LEASE_HOURS * 3600_000) })
       .where(eq(schema.printJobs.id, job.id));
+    // Every start opens a print run record; a re-lease by the same operator continues the open run.
+    const [running] = await tx.select().from(schema.printRuns).where(and(eq(schema.printRuns.printJobId, job.id), eq(schema.printRuns.status, "running")));
+    if (!running) {
+      const [{ n }] = await tx.select({ n: count() }).from(schema.printRuns).where(eq(schema.printRuns.printJobId, job.id));
+      await tx.insert(schema.printRuns).values({ manufacturerId: job.manufacturerId, printJobId: job.id, runNo: Number(n) + 1, startedBy: actor.userId });
+    }
     await appendAudit(tx, {
       manufacturerId: job.manufacturerId,
       actorType: "user",
@@ -529,6 +552,8 @@ export async function startPrintJob(actor: Actor, jobId: string) {
 }
 
 function assertLease(actor: Actor, job: typeof schema.printJobs.$inferSelect) {
+  if (job.status === "held") throw conflict("Production is held: the camera failure rate exceeded the policy threshold. An authorized person must review and decide before printing continues.");
+  if (job.status === "interrupted") throw conflict("This print run was interrupted. Check the physical output and record a resume or cancel decision first.");
   if (job.status !== "in_progress") throw conflict("Start the print job before reporting production.");
   if (job.leaseHolder !== actor.userId || !job.leaseExpiresAt || job.leaseExpiresAt <= new Date()) {
     throw forbidden("Your lease on this print job is missing or expired. Start the job again.");
@@ -712,8 +737,51 @@ async function recordEvents(
         duplicatesIgnored: skipped.length,
       },
     });
+    if (byType("rejected").length) await checkCameraThreshold(tx, job);
   }
   return { recorded: inserted.length, duplicates: skipped.length };
+}
+
+/**
+ * Line-stop control: once enough labels have been checked, a camera failure rate above the
+ * manufacturer's threshold holds the print job. Nothing resumes without an authorized decision.
+ */
+async function checkCameraThreshold(tx: Tx, job: typeof schema.printJobs.$inferSelect) {
+  const policy = await getPolicy(tx, job.manufacturerId);
+  const rows = await tx
+    .select({ type: schema.productionEvents.type, n: count() })
+    .from(schema.productionEvents)
+    .where(and(eq(schema.productionEvents.printJobId, job.id), inArray(schema.productionEvents.type, ["printed", "rejected"])))
+    .groupBy(schema.productionEvents.type);
+  const printed = Number(rows.find((r) => r.type === "printed")?.n ?? 0);
+  const rejected = Number(rows.find((r) => r.type === "rejected")?.n ?? 0);
+  const checked = printed + rejected;
+  if (checked < policy.cameraMinSample) return;
+  const rate = (rejected / checked) * 100;
+  if (rate <= policy.cameraFailureThresholdPercent) return;
+  const [current] = await tx.select({ status: schema.printJobs.status }).from(schema.printJobs).where(eq(schema.printJobs.id, job.id));
+  if (current?.status !== "in_progress") return;
+  await tx.update(schema.printJobs).set({ status: "held", leaseExpiresAt: new Date() }).where(eq(schema.printJobs.id, job.id));
+  await tx.update(schema.printRuns).set({ status: "held", endedAt: new Date(), failureReason: `Camera failure rate ${rate.toFixed(1)}% exceeded ${policy.cameraFailureThresholdPercent}%` }).where(and(eq(schema.printRuns.printJobId, job.id), eq(schema.printRuns.status, "running")));
+  await appendAudit(tx, {
+    manufacturerId: job.manufacturerId,
+    actorType: "system",
+    action: "print_job.camera_hold",
+    resourceType: "print_job",
+    resourceId: job.id,
+    decision: "allow",
+    detail: { checked, rejected, ratePercent: Number(rate.toFixed(2)), thresholdPercent: policy.cameraFailureThresholdPercent },
+  });
+  const [batch] = await tx.select().from(schema.batches).where(eq(schema.batches.id, job.batchId));
+  await notifyHolders(tx, {
+    manufacturerId: job.manufacturerId,
+    permission: "production:resume",
+    scope: batchScope(batch),
+    kind: "camera_hold",
+    title: `Production held on ${batch.lot}`,
+    body: `Camera failures reached ${rate.toFixed(1)}% (${rejected} of ${checked} labels), above the ${policy.cameraFailureThresholdPercent}% limit. Review the line before deciding to resume.`,
+    href: `/app/batches/${batch.id}?tab=print`,
+  });
 }
 
 /**
@@ -816,6 +884,7 @@ export async function finishPrintJob(actor: Actor, jobId: string) {
       .update(schema.printJobs)
       .set({ status: "completed", completedAt: new Date(), leaseExpiresAt: new Date() })
       .where(eq(schema.printJobs.id, job.id));
+    await tx.update(schema.printRuns).set({ status: "completed", endedAt: new Date() }).where(and(eq(schema.printRuns.printJobId, job.id), eq(schema.printRuns.status, "running")));
     await appendAudit(tx, {
       manufacturerId: job.manufacturerId,
       actorType: "user",
@@ -827,6 +896,165 @@ export async function finishPrintJob(actor: Actor, jobId: string) {
       detail: { voidedUnused: remaining.length },
     });
     return { voided: remaining.length };
+  });
+}
+
+/**
+ * Interrupted run (power, network, jam, printer fault). The operator records the last label they
+ * can confirm; the job stops until someone with production:resume checks the physical output.
+ */
+export async function reportInterruption(actor: Actor, jobId: string, reason: string, lastConfirmedLabel: number | null) {
+  if (reason.trim().length < 5) throw invalid("Describe what happened (at least 5 characters).");
+  return getDb().transaction(async (tx) => {
+    const job = await loadJob(tx, actor, jobId, true);
+    const batch = await loadBatch(tx, actor, job.batchId);
+    await authorize(actor, "print_job:execute", batchScope(batch), { type: "print_job", id: job.id });
+    if (job.status !== "in_progress") throw conflict("Only a running print job can be marked as interrupted.");
+    await tx.update(schema.printJobs).set({ status: "interrupted", leaseExpiresAt: new Date() }).where(eq(schema.printJobs.id, job.id));
+    await tx
+      .update(schema.printRuns)
+      .set({ status: "interrupted", endedAt: new Date(), failureReason: reason.trim(), lastConfirmedLabel })
+      .where(and(eq(schema.printRuns.printJobId, job.id), eq(schema.printRuns.status, "running")));
+    await appendAudit(tx, { manufacturerId: job.manufacturerId, actorType: "user", actorId: actor.userId, action: "print_job.interrupted", resourceType: "print_job", resourceId: job.id, decision: "allow", detail: { reason: reason.trim(), lastConfirmedLabel } });
+    await notifyHolders(tx, {
+      manufacturerId: job.manufacturerId,
+      permission: "production:resume",
+      scope: batchScope(batch),
+      kind: "print_interrupted",
+      title: `Print run interrupted on ${batch.lot}`,
+      body: `${actor.name}: ${reason.trim()}. Check the physical output before deciding to resume or cancel.`,
+      href: `/app/batches/${batch.id}?tab=print`,
+      exclude: [actor.userId],
+    });
+  });
+}
+
+/**
+ * Resume or cancel a held or interrupted run. A failed print request never proves nothing was
+ * printed, so the decider confirms a physical check. Labels found printed but unreported must be
+ * reported (resume) before a run can be cancelled; cancelling voids only never-printed identities.
+ */
+export async function decideStoppedRun(actor: Actor, jobId: string, decision: "resume" | "cancel", note: string, unreportedPrintedLabels: number) {
+  if (note.trim().length < 10) throw invalid("Describe the physical check and the reason for this decision (at least 10 characters).");
+  if (!Number.isInteger(unreportedPrintedLabels) || unreportedPrintedLabels < 0) throw invalid("Enter how many printed labels were found unreported (0 or more).");
+  return getDb().transaction(async (tx) => {
+    const job = await loadJob(tx, actor, jobId, true);
+    const batch = await loadBatch(tx, actor, job.batchId);
+    const scope = batchScope(batch);
+    await authorize(actor, "production:resume", scope, { type: "print_job", id: job.id });
+    if (job.status !== "held" && job.status !== "interrupted") throw conflict("This print job is not stopped.");
+    const [run] = await tx
+      .select()
+      .from(schema.printRuns)
+      .where(and(eq(schema.printRuns.printJobId, job.id), inArray(schema.printRuns.status, ["held", "interrupted"])))
+      .orderBy(sql`${schema.printRuns.runNo} desc`)
+      .limit(1);
+    await requireIndependent(actor, "production:resume", scope, [{ userId: run?.startedBy, why: "operated the stopped run" }], { type: "print_job", id: job.id });
+    if (decision === "cancel" && unreportedPrintedLabels > 0) {
+      throw conflict("Printed labels were found unreported. Resume the run so they can be reported as printed or rejected; cancelling would leave physical labels unaccounted for.");
+    }
+    if (run) {
+      await tx.update(schema.printRuns).set({ decision, decisionNote: note.trim(), decidedBy: actor.userId, decidedAt: new Date() }).where(eq(schema.printRuns.id, run.id));
+    }
+    let voided = 0;
+    if (decision === "resume") {
+      await tx.update(schema.printJobs).set({ status: "ready", leaseHolder: null, leaseExpiresAt: null }).where(eq(schema.printJobs.id, job.id));
+    } else {
+      const remaining = await tx.select({ id: schema.units.id }).from(schema.units).where(and(eq(schema.units.printJobId, job.id), eq(schema.units.state, "RESERVED")));
+      if (remaining.length) {
+        await recordEvents(tx, actor, job, remaining.map((u) => ({ eventId: uuidFrom("cancel", u.id), unitId: u.id, type: "unused" as const, reason: "Run cancelled after physical check" })));
+      }
+      voided = remaining.length;
+      await tx.update(schema.printJobs).set({ status: "completed", completedAt: new Date(), leaseHolder: null, leaseExpiresAt: new Date() }).where(eq(schema.printJobs.id, job.id));
+    }
+    await appendAudit(tx, {
+      manufacturerId: job.manufacturerId,
+      actorType: "user",
+      actorId: actor.userId,
+      action: decision === "resume" ? "print_job.resume" : "print_job.cancel",
+      resourceType: "print_job",
+      resourceId: job.id,
+      decision: "allow",
+      detail: { note: note.trim(), unreportedPrintedLabels, stoppedStatus: job.status, runId: run?.id ?? null, voided },
+    });
+    return { decision, voided };
+  });
+}
+
+/**
+ * Controlled reprint. The damaged label's identity is rejected permanently and a spare identity
+ * from the same approved allocation replaces it, so two valid physical labels can never share an
+ * identity. The original and replacement are linked for audit.
+ */
+export async function replaceLabel(actor: Actor, jobId: string, damagedUnitId: string, reason: string) {
+  if (reason.trim().length < 5) throw invalid("Give the reason for the reprint (at least 5 characters).");
+  return getDb().transaction(async (tx) => {
+    const job = await loadJob(tx, actor, jobId, true);
+    const batch = await loadBatch(tx, actor, job.batchId);
+    const scope = batchScope(batch);
+    await authorize(actor, "print_job:execute", scope, { type: "print_job", id: job.id });
+    await authorize(actor, "unit:report_rejected", scope, { type: "print_job", id: job.id });
+    assertLease(actor, job);
+    const [unit] = await tx.select().from(schema.units).where(and(eq(schema.units.id, damagedUnitId), eq(schema.units.printJobId, job.id))).for("update");
+    if (!unit) throw notFound("Label not found");
+    const [already] = await tx.select().from(schema.labelReplacements).where(eq(schema.labelReplacements.originalUnitId, unit.id));
+    if (already) throw conflict(`Label #${unit.labelIndex} was already replaced.`);
+    if (unit.state !== "PRINTED_PENDING" && unit.state !== "REJECTED") throw conflict("Only a printed or rejected label can be reprinted.");
+    const used = tx.select({ id: schema.labelReplacements.replacementUnitId }).from(schema.labelReplacements).where(eq(schema.labelReplacements.printJobId, job.id));
+    const [spare] = await tx
+      .select()
+      .from(schema.units)
+      .where(and(eq(schema.units.printJobId, job.id), eq(schema.units.state, "RESERVED"), sql`${schema.units.id} not in (${used})`))
+      .orderBy(sql`${schema.units.labelIndex} desc`)
+      .limit(1)
+      .for("update");
+    if (!spare) throw conflict("No spare identities remain in this approved allocation. Reprints cannot exceed the approved quantity.");
+    if (unit.state === "PRINTED_PENDING") {
+      await tx
+        .insert(schema.productionEvents)
+        .values({ id: uuidFrom("damaged", unit.id), manufacturerId: job.manufacturerId, printJobId: job.id, unitId: unit.id, type: "rejected", reason: `Reprint: ${reason.trim()}`, actorId: actor.userId, occurredAt: new Date() })
+        .onConflictDoNothing();
+      await tx.update(schema.units).set({ state: "REJECTED", stateChangedAt: new Date() }).where(and(eq(schema.units.id, unit.id), eq(schema.units.state, "PRINTED_PENDING")));
+    }
+    await tx.insert(schema.labelReplacements).values({ manufacturerId: job.manufacturerId, batchId: batch.id, printJobId: job.id, originalUnitId: unit.id, replacementUnitId: spare.id, reason: reason.trim(), recordedBy: actor.userId });
+    await appendAudit(tx, {
+      manufacturerId: job.manufacturerId,
+      actorType: "user",
+      actorId: actor.userId,
+      action: "production.label_reprint",
+      resourceType: "unit",
+      resourceId: unit.id,
+      decision: "allow",
+      detail: { originalLabel: unit.labelIndex, replacementUnitId: spare.id, replacementLabel: spare.labelIndex, reason: reason.trim() },
+    });
+    return { replacementUnitId: spare.id, replacementLabelIndex: spare.labelIndex };
+  });
+}
+
+/** Physical destruction of a retired label, optionally witnessed by a second member. */
+export async function recordDestruction(actor: Actor, unitId: string, reason: string, witnessUserId: string | null) {
+  if (reason.trim().length < 5) throw invalid("Describe how the label was destroyed (at least 5 characters).");
+  return getDb().transaction(async (tx) => {
+    const [unit] = await tx.select().from(schema.units).where(and(eq(schema.units.id, unitId), eq(schema.units.manufacturerId, tenantOf(actor))));
+    if (!unit) throw notFound("Label not found");
+    const batch = await loadBatch(tx, actor, unit.batchId);
+    await authorize(actor, "unit:report_rejected", batchScope(batch), { type: "unit", id: unit.id });
+    if (unit.state !== "REJECTED" && unit.state !== "VOIDED") throw conflict("Only rejected or voided labels can be recorded as destroyed.");
+    if (witnessUserId) {
+      if (witnessUserId === actor.userId) throw invalid("A witness must be a different person.");
+      const [member] = await tx
+        .select({ id: schema.organizationMemberships.id })
+        .from(schema.organizationMemberships)
+        .where(and(eq(schema.organizationMemberships.userId, witnessUserId), eq(schema.organizationMemberships.manufacturerId, unit.manufacturerId), eq(schema.organizationMemberships.active, true)));
+      if (!member) throw invalid("The witness must be an active member of your organization.");
+    }
+    try {
+      await tx.insert(schema.labelDestructions).values({ manufacturerId: unit.manufacturerId, batchId: unit.batchId, unitId: unit.id, reason: reason.trim(), destroyedBy: actor.userId, witnessedBy: witnessUserId });
+    } catch (err) {
+      if (isUniqueViolation(err)) throw conflict(`Label #${unit.labelIndex} already has a destruction record.`);
+      throw err;
+    }
+    await appendAudit(tx, { manufacturerId: unit.manufacturerId, actorType: "user", actorId: actor.userId, action: "production.label_destroyed", resourceType: "unit", resourceId: unit.id, decision: "allow", detail: { reason: reason.trim(), witnessedBy: witnessUserId } });
   });
 }
 
@@ -843,12 +1071,22 @@ export async function unitStateCounts(tx: Tx, batchId: string) {
   return counts;
 }
 
-export async function reconcileBatch(actor: Actor, batchId: string, physicalCount: number, note: string) {
+export type Discrepancy = { reasonCode: string; explanation: string; evidence?: string[] };
+
+/**
+ * Reconciliation: issued = printed + rejected + voided, and the physical count must equal the good
+ * printed labels. Production personnel may not reconcile their own batch. A count mismatch never
+ * proceeds: with a recorded discrepancy the batch goes ON_HOLD for independent review.
+ */
+export async function reconcileBatch(actor: Actor, batchId: string, physicalCount: number, note: string, discrepancy?: Discrepancy) {
   return getDb().transaction(async (tx) => {
     const batch = await loadBatch(tx, actor, batchId, true);
-    await authorize(actor, "batch:reconcile", batchScope(batch), { type: "batch", id: batch.id });
+    const scope = batchScope(batch);
+    await authorize(actor, "batch:reconcile", scope, { type: "batch", id: batch.id });
+    const people = await batchParticipants(tx, batch);
+    await requireIndependent(actor, "batch:reconcile", scope, people.production, { type: "batch", id: batch.id });
     if (batch.status !== "allocated") throw conflict("Only an allocated batch can be reconciled.");
-    const [job] = await tx.select().from(schema.printJobs).where(eq(schema.printJobs.batchId, batch.id));
+    const job = people.job;
     if (!job || job.status !== "completed") throw conflict("The print job must be completed before reconciliation.");
 
     const c = await unitStateCounts(tx, batch.id);
@@ -859,78 +1097,226 @@ export async function reconcileBatch(actor: Actor, batchId: string, physicalCoun
     if ((c.RESERVED ?? 0) > 0 || issued !== printed + rejected + voided || issued !== job.quantity) {
       throw conflict("Identity counts do not balance. Every issued label must be printed, rejected or voided.");
     }
-    if (!Number.isInteger(physicalCount) || physicalCount !== printed) {
-      // Recorded outside this transaction so the exception survives the rollback.
-      await recordDenial({
-        manufacturerId: batch.manufacturerId,
-        actorType: "user",
-        actorId: actor.userId,
-        action: "batch.reconcile.exception",
-        resourceType: "batch",
-        resourceId: batch.id,
-        detail: { physicalCount, printed },
-      });
-      throw conflict(
-        `Physical count (${physicalCount}) does not match ${printed} good printed labels. Investigate the difference before reconciling; no units were activated.`,
-      );
+    const policy = await getPolicy(tx, batch.manufacturerId);
+    if (policy.requireDestructionRecord && rejected > 0) {
+      const [{ n }] = await tx.select({ n: count() }).from(schema.labelDestructions).where(eq(schema.labelDestructions.batchId, batch.id));
+      if (Number(n) < rejected) throw conflict(`${rejected - Number(n)} rejected label(s) still need a destruction record before reconciliation (operating policy).`);
     }
-    await tx.insert(schema.reconciliations).values({
-      manufacturerId: batch.manufacturerId,
-      batchId: batch.id,
-      issued,
-      printed,
-      rejected,
-      voided,
-      physicalCount,
-      performedBy: actor.userId,
-      note: note.trim() || null,
-    });
-    await tx
-      .update(schema.units)
-      .set({ state: "QA_PENDING", stateChangedAt: new Date() })
-      .where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "PRINTED_PENDING")));
-    const reconciledAt = new Date();
-    await tx.update(schema.cartons).set({ status: "printed", printedAt: reconciledAt, reconciledAt }).where(eq(schema.cartons.batchId, batch.id));
-    await tx.update(schema.batches).set({ status: "reconciled", lastModifiedBy: actor.userId, updatedAt: reconciledAt }).where(eq(schema.batches.id, batch.id));
-    await appendAudit(tx, {
-      manufacturerId: batch.manufacturerId,
-      actorType: "user",
-      actorId: actor.userId,
-      action: "batch.reconcile",
-      resourceType: "batch",
-      resourceId: batch.id,
-      decision: "allow",
-      detail: { issued, printed, rejected, voided, physicalCount },
-    });
-    return { issued, printed, rejected, voided };
+    if (!Number.isInteger(physicalCount) || physicalCount < 0) throw invalid("Enter the physical count of good labelled units.");
+    if (physicalCount !== printed) {
+      if (!discrepancy) {
+        // Recorded outside this transaction so the attempt survives the rollback.
+        await recordDenial({ manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.reconcile.exception", resourceType: "batch", resourceId: batch.id, detail: { physicalCount, printed } });
+        throw conflict(`Physical count (${physicalCount}) does not match ${printed} good printed labels. Record the discrepancy with a reason so the batch can be placed on hold for independent review; no units were activated.`);
+      }
+      if (!(RECONCILIATION_REASONS as readonly string[]).includes(discrepancy.reasonCode)) throw invalid("Choose a reason for the discrepancy.");
+      if (discrepancy.explanation.trim().length < 15) throw invalid("Explain the discrepancy and what was checked (at least 15 characters).");
+      const [hold] = await tx
+        .insert(schema.reconciliationHolds)
+        .values({ manufacturerId: batch.manufacturerId, batchId: batch.id, expectedGood: printed, physicalCount, reasonCode: discrepancy.reasonCode, explanation: discrepancy.explanation.trim(), evidence: (discrepancy.evidence ?? []).filter(Boolean).slice(0, 20), raisedBy: actor.userId })
+        .returning();
+      await tx.update(schema.units).set({ state: "ON_HOLD", stateChangedAt: new Date() }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "PRINTED_PENDING")));
+      await tx.update(schema.batches).set({ status: "on_hold", lastModifiedBy: actor.userId, updatedAt: new Date() }).where(eq(schema.batches.id, batch.id));
+      await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.reconcile.hold", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { holdId: hold.id, expectedGood: printed, physicalCount, reasonCode: discrepancy.reasonCode } });
+      await notifyHolders(tx, { manufacturerId: batch.manufacturerId, permission: "batch:hold_resolve", scope, kind: "reconciliation_hold", title: `${batch.lot} is on hold`, body: `Physical count ${physicalCount} differs from ${printed} good printed labels (${discrepancy.reasonCode.replaceAll("_", " ")}). An independent review is needed.`, href: `/app/batches/${batch.id}?tab=quality`, exclude: [actor.userId] });
+      return { onHold: true as const, holdId: hold.id, issued, printed, rejected, voided };
+    }
+    await completeReconciliation(tx, actor, batch, { issued, printed, rejected, voided, physicalCount, performedBy: actor.userId, note: note.trim() || null, holdId: null });
+    return { onHold: false as const, issued, printed, rejected, voided };
   });
 }
 
+async function completeReconciliation(
+  tx: Tx,
+  actor: Actor,
+  batch: typeof schema.batches.$inferSelect,
+  r: { issued: number; printed: number; rejected: number; voided: number; physicalCount: number; performedBy: string; note: string | null; holdId: string | null },
+) {
+  await tx.insert(schema.reconciliations).values({ manufacturerId: batch.manufacturerId, batchId: batch.id, issued: r.issued, printed: r.printed, rejected: r.rejected, voided: r.voided, physicalCount: r.physicalCount, performedBy: r.performedBy, note: r.note, holdId: r.holdId });
+  const now = new Date();
+  await tx.update(schema.units).set({ state: "QA_PENDING", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), inArray(schema.units.state, ["PRINTED_PENDING", "ON_HOLD"])));
+  await tx.update(schema.cartons).set({ status: "printed", printedAt: now, reconciledAt: now }).where(and(eq(schema.cartons.batchId, batch.id), eq(schema.cartons.status, "reserved")));
+  await tx.update(schema.batches).set({ status: "reconciled", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+  await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.reconcile", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { issued: r.issued, printed: r.printed, rejected: r.rejected, voided: r.voided, physicalCount: r.physicalCount, holdId: r.holdId } });
+  await notifyHolders(tx, { manufacturerId: batch.manufacturerId, permission: "qa:inspect", scope: batchScope(batch), kind: "qa_inspection_due", title: `${batch.lot} is ready for QA inspection`, body: `${r.printed.toLocaleString()} labelled units reconciled. Record a QA inspection before release.`, href: `/app/batches/${batch.id}?tab=quality`, exclude: [actor.userId] });
+}
+
+/**
+ * Independent review of a count discrepancy. Accepting retires the specific labels that cannot be
+ * accounted for (so good units = physical count) and completes reconciliation; rejecting retires
+ * the whole batch. Either way the decision is final and recorded.
+ */
+export async function resolveHold(actor: Actor, holdId: string, accept: boolean, note: string, retireLabelIndexes: number[] = []) {
+  if (note.trim().length < 15) throw invalid("Record what was investigated and why (at least 15 characters).");
+  return getDb().transaction(async (tx) => {
+    const [hold] = await tx.select().from(schema.reconciliationHolds).where(and(eq(schema.reconciliationHolds.id, holdId), eq(schema.reconciliationHolds.manufacturerId, tenantOf(actor)))).for("update");
+    if (!hold) throw notFound("Hold not found");
+    const batch = await loadBatch(tx, actor, hold.batchId, true);
+    const scope = batchScope(batch);
+    await authorize(actor, "batch:hold_resolve", scope, { type: "batch", id: batch.id });
+    if (hold.status !== "open" || batch.status !== "on_hold") throw conflict("This hold has already been decided.");
+    const people = await batchParticipants(tx, batch);
+    await requireIndependent(actor, "batch:hold_resolve", scope, [{ userId: hold.raisedBy, why: "raised this discrepancy" }, ...people.production], { type: "batch", id: batch.id });
+    const held = await tx.select({ id: schema.units.id, labelIndex: schema.units.labelIndex }).from(schema.units).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "ON_HOLD"))).for("update");
+    const now = new Date();
+    if (accept) {
+      if (hold.physicalCount > held.length) throw conflict("More units were counted than labels printed. Extra labelled units cannot be explained by retiring labels; reject the reconciliation and investigate.");
+      const indexes = [...new Set(retireLabelIndexes)];
+      const toRetire = held.filter((u) => indexes.includes(u.labelIndex));
+      if (toRetire.length !== indexes.length) throw invalid("Every label to retire must be one of this batch's held labels.");
+      if (held.length - toRetire.length !== hold.physicalCount) {
+        throw invalid(`Retire exactly ${held.length - hold.physicalCount} label(s) so good units match the physical count of ${hold.physicalCount}.`);
+      }
+      if (toRetire.length) {
+        await tx.insert(schema.productionEvents).values(
+          toRetire.map((u) => ({ id: uuidFrom("hold-retire", u.id), manufacturerId: batch.manufacturerId, printJobId: people.job!.id, unitId: u.id, type: "rejected" as const, reason: `Unaccounted label retired after review (hold ${hold.id})`, actorId: actor.userId, occurredAt: now })),
+        ).onConflictDoNothing();
+        await tx.update(schema.units).set({ state: "REJECTED", stateChangedAt: now }).where(inArray(schema.units.id, toRetire.map((u) => u.id)));
+      }
+      await tx.update(schema.reconciliationHolds).set({ status: "accepted", reviewedBy: actor.userId, reviewNote: note.trim(), retiredUnitIds: toRetire.map((u) => u.id), reviewedAt: now }).where(eq(schema.reconciliationHolds.id, hold.id));
+      const c = await unitStateCounts(tx, batch.id);
+      await completeReconciliation(tx, actor, batch, {
+        issued: Object.values(c).reduce((a, b) => a + b, 0),
+        printed: hold.physicalCount,
+        rejected: c.REJECTED ?? 0,
+        voided: c.VOIDED ?? 0,
+        physicalCount: hold.physicalCount,
+        performedBy: hold.raisedBy,
+        note: `Discrepancy accepted after review: ${note.trim()}`,
+        holdId: hold.id,
+      });
+    } else {
+      await tx.update(schema.reconciliationHolds).set({ status: "rejected", reviewedBy: actor.userId, reviewNote: note.trim(), reviewedAt: now }).where(eq(schema.reconciliationHolds.id, hold.id));
+      await tx.update(schema.units).set({ state: "REJECTED", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "ON_HOLD")));
+      await tx.update(schema.cartons).set({ status: "voided" }).where(and(eq(schema.cartons.batchId, batch.id), inArray(schema.cartons.status, ["reserved", "printed"])));
+      await tx.update(schema.batches).set({ status: "rejected", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    }
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: accept ? "batch.hold.accept" : "batch.hold.reject", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { holdId: hold.id, note: note.trim(), retiredLabels: accept ? retireLabelIndexes : [] } });
+    await tx.insert(schema.notifications).values({ userId: hold.raisedBy, manufacturerId: batch.manufacturerId, kind: "reconciliation_hold_decided", title: `Discrepancy on ${batch.lot} ${accept ? "accepted" : "rejected"}`, body: note.trim(), href: `/app/batches/${batch.id}?tab=quality` });
+    return { accepted: accept };
+  });
+}
+
+export type InspectionInput = {
+  outcome: "pass" | "fail";
+  sampleSize: number;
+  samplingMethod: string;
+  profileId?: string | null;
+  defects?: { category: string; count: number }[];
+  cameraChecked?: number;
+  cameraFailed?: number;
+  observations?: string;
+  correctiveAction?: string;
+  evidence?: string[];
+};
+
+/**
+ * QA inspection, separate from release. A pass makes the batch available to an independent release
+ * officer; a fail quarantines every unit awaiting release. Production personnel may not inspect
+ * their own batch, and a failed inspection can only be turned into a pass by a different inspector.
+ */
+export async function recordInspection(actor: Actor, batchId: string, input: InspectionInput) {
+  return getDb().transaction(async (tx) => {
+    const batch = await loadBatch(tx, actor, batchId, true);
+    const scope = batchScope(batch);
+    await authorize(actor, "qa:inspect", scope, { type: "batch", id: batch.id });
+    const people = await batchParticipants(tx, batch);
+    await requireIndependent(actor, "qa:inspect", scope, people.production, { type: "batch", id: batch.id });
+    if (batch.status !== "reconciled" && batch.status !== "rework") throw conflict("A batch can be inspected after reconciliation, or again after rework.");
+    const eligible = await tx.select({ n: count() }).from(schema.units).where(and(eq(schema.units.batchId, batch.id), inArray(schema.units.state, ["QA_PENDING", "REWORK"])));
+    const eligibleUnits = Number(eligible[0].n);
+    if (!Number.isInteger(input.sampleSize) || input.sampleSize < 1 || input.sampleSize > Math.max(1, eligibleUnits)) throw invalid(`Sample size must be between 1 and ${eligibleUnits}.`);
+    if (input.samplingMethod.trim().length < 3) throw invalid("Describe the sampling method.");
+    const defects = (input.defects ?? []).filter((d) => d.category.trim() && Number.isInteger(d.count) && d.count > 0).map((d) => ({ category: d.category.trim().slice(0, 60), count: d.count }));
+    const defectCount = defects.reduce((a, d) => a + d.count, 0);
+    const cameraChecked = input.cameraChecked ?? 0;
+    const cameraFailed = input.cameraFailed ?? 0;
+    if (!Number.isInteger(cameraChecked) || !Number.isInteger(cameraFailed) || cameraChecked < 0 || cameraFailed < 0 || cameraFailed > cameraChecked) throw invalid("Camera-check figures are invalid.");
+    let profile: typeof schema.inspectionProfiles.$inferSelect | undefined;
+    if (input.profileId) {
+      [profile] = await tx.select().from(schema.inspectionProfiles).where(and(eq(schema.inspectionProfiles.id, input.profileId), eq(schema.inspectionProfiles.manufacturerId, batch.manufacturerId), eq(schema.inspectionProfiles.active, true)));
+      if (!profile) throw invalid("Choose an active inspection profile.");
+      if (input.sampleSize < Math.min(profile.sampleSize, eligibleUnits)) throw invalid(`The "${profile.name}" profile requires a sample of at least ${Math.min(profile.sampleSize, eligibleUnits)}.`);
+      if (input.outcome === "pass" && defectCount > profile.acceptanceDefects) throw invalid(`${defectCount} defect(s) exceed the profile's acceptance number of ${profile.acceptanceDefects}. This inspection cannot pass.`);
+    }
+    if (input.outcome === "fail" && !defects.length && !(input.observations ?? "").trim()) throw invalid("Record the defects or observations that caused the failure.");
+    const previous = await tx.select().from(schema.qaInspections).where(eq(schema.qaInspections.batchId, batch.id)).orderBy(sql`${schema.qaInspections.round} desc`).limit(1);
+    const last = previous[0];
+    if (input.outcome === "pass" && last?.outcome === "fail") {
+      await requireIndependent(actor, "qa:inspect", scope, [{ userId: last.inspectedBy, why: "failed the previous inspection, so a different inspector must pass it" }], { type: "batch", id: batch.id });
+    }
+    const [inspection] = await tx
+      .insert(schema.qaInspections)
+      .values({
+        manufacturerId: batch.manufacturerId,
+        batchId: batch.id,
+        round: (last?.round ?? 0) + 1,
+        profileId: profile?.id ?? null,
+        outcome: input.outcome,
+        sampleSize: input.sampleSize,
+        samplingMethod: input.samplingMethod.trim(),
+        defects,
+        defectCount,
+        cameraChecked,
+        cameraFailed,
+        observations: input.observations?.trim() || null,
+        correctiveAction: input.correctiveAction?.trim() || null,
+        evidence: (input.evidence ?? []).map((e) => e.trim()).filter(Boolean).slice(0, 20),
+        inspectedBy: actor.userId,
+      })
+      .returning();
+    const now = new Date();
+    if (input.outcome === "pass") {
+      await tx.update(schema.units).set({ state: "QA_PENDING", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "REWORK")));
+      await tx.update(schema.batches).set({ status: "qa_passed", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+      await notifyHolders(tx, { manufacturerId: batch.manufacturerId, permission: "batch:release", scope, kind: "ready_for_release", title: `${batch.lot} passed QA inspection`, body: `Round ${inspection.round}: ${input.sampleSize} sampled, ${defectCount} defect(s). Ready for an independent release decision.`, href: `/app/batches/${batch.id}?tab=quality`, exclude: [actor.userId] });
+    } else {
+      await tx.update(schema.units).set({ state: "QUARANTINED", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), inArray(schema.units.state, ["QA_PENDING", "REWORK"])));
+      await tx.update(schema.batches).set({ status: "quarantined", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+      await notifyHolders(tx, { manufacturerId: batch.manufacturerId, permission: "qa:inspect", scope, kind: "qa_failed", title: `${batch.lot} failed QA inspection`, body: `Round ${inspection.round}: ${defectCount} defect(s). The batch is quarantined until rework or rejection is decided.`, href: `/app/batches/${batch.id}?tab=quality`, also: [batch.createdBy], exclude: [actor.userId] });
+    }
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: input.outcome === "pass" ? "qa.inspection.pass" : "qa.inspection.fail", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { inspectionId: inspection.id, round: inspection.round, sampleSize: input.sampleSize, defectCount, cameraChecked, cameraFailed, profileId: profile?.id ?? null } });
+    return inspection;
+  });
+}
+
+/** Decision on a quarantined batch: rework (then a new inspection) or permanent rejection. */
+export async function decideQuarantine(actor: Actor, batchId: string, decision: "rework" | "reject", reasonCode: string, note: string) {
+  if (!(QA_REASONS as readonly string[]).includes(reasonCode)) throw invalid("Choose a reason.");
+  if (note.trim().length < 10) throw invalid("Explain the decision (at least 10 characters).");
+  return getDb().transaction(async (tx) => {
+    const batch = await loadBatch(tx, actor, batchId, true);
+    const scope = batchScope(batch);
+    await authorize(actor, "qa:inspect", scope, { type: "batch", id: batch.id });
+    if (batch.status !== "quarantined") throw conflict("Only a quarantined batch can be sent to rework or rejected.");
+    const now = new Date();
+    if (decision === "rework") {
+      await tx.update(schema.units).set({ state: "REWORK", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "QUARANTINED")));
+      await tx.update(schema.batches).set({ status: "rework", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    } else {
+      await tx.update(schema.units).set({ state: "REJECTED", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "QUARANTINED")));
+      await tx.update(schema.cartons).set({ status: "voided" }).where(and(eq(schema.cartons.batchId, batch.id), inArray(schema.cartons.status, ["reserved", "printed"])));
+      await tx.update(schema.batches).set({ status: "rejected", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    }
+    await tx.insert(schema.qaDecisions).values({ manufacturerId: batch.manufacturerId, batchId: batch.id, decision, reasonCode, note: note.trim(), decidedBy: actor.userId });
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: `qa.${decision}`, resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { reasonCode, note: note.trim() } });
+    if (decision === "rework") await tx.insert(schema.notifications).values({ userId: batch.createdBy, manufacturerId: batch.manufacturerId, kind: "qa_rework", title: `${batch.lot} needs rework`, body: note.trim(), href: `/app/batches/${batch.id}?tab=quality` });
+    return { decision };
+  });
+}
+
+/** QA release: only after a passed inspection, by someone independent of everyone who acted on the batch. */
 export async function releaseBatch(actor: Actor, batchId: string, samplesInspected: boolean, note: string) {
   return getDb().transaction(async (tx) => {
     const batch = await loadBatch(tx, actor, batchId, true);
     const scope = batchScope(batch);
     await authorize(actor, "batch:release", scope, { type: "batch", id: batch.id });
-    const [job] = await tx.select().from(schema.printJobs).where(eq(schema.printJobs.batchId, batch.id));
-    const [request] = job
-      ? await tx.select().from(schema.approvalRequests).where(eq(schema.approvalRequests.id, job.approvalRequestId))
-      : [];
-    const printers = job
-      ? await tx.selectDistinct({ actorId: schema.productionEvents.actorId }).from(schema.productionEvents).where(eq(schema.productionEvents.printJobId, job.id))
-      : [];
-    await requireIndependent(
-      actor,
-      "batch:release",
-      scope,
-      [
-        { userId: batch.createdBy, why: "created this batch" },
-        { userId: request?.requesterId, why: "requested its identities" },
-        ...printers.map((p) => ({ userId: p.actorId, why: "reported its production" })),
-      ],
-      { type: "batch", id: batch.id },
-    );
-    if (batch.status !== "reconciled") throw conflict("Only a reconciled batch can be released.");
-    if (!samplesInspected) throw invalid("Confirm that physical samples were inspected.");
+    const people = await batchParticipants(tx, batch);
+    await requireIndependent(actor, "batch:release", scope, people.release, { type: "batch", id: batch.id });
+    if (batch.status === "on_hold") throw conflict("This batch is on hold for a count discrepancy and cannot be released.");
+    if (batch.status === "reconciled") throw conflict("A QA inspection must pass before this batch can be released.");
+    if (batch.status !== "qa_passed") throw conflict("Only a batch that passed QA inspection can be released.");
+    if (!samplesInspected) throw invalid("Confirm that you reviewed the QA inspection record.");
     if (!note.trim()) throw invalid("A QA release note is required.");
     if (batch.expiryDate <= lagosToday()) throw conflict("An expired batch cannot be released.");
 
@@ -944,17 +1330,64 @@ export async function releaseBatch(actor: Actor, batchId: string, samplesInspect
       .update(schema.batches)
       .set({ status: "released", releasedBy: actor.userId, releasedAt: now, releaseNote: note.trim(), lastModifiedBy: actor.userId, updatedAt: now })
       .where(eq(schema.batches.id, batch.id));
-    await tx.update(schema.cartons).set({ status: "released" }).where(eq(schema.cartons.batchId, batch.id));
-    await appendAudit(tx, {
-      manufacturerId: batch.manufacturerId,
-      actorType: "user",
-      actorId: actor.userId,
-      action: "batch.release",
-      resourceType: "batch",
-      resourceId: batch.id,
-      decision: "allow",
-      detail: { activated: activated.length, note: note.trim() },
-    });
+    await tx.update(schema.cartons).set({ status: "released" }).where(and(eq(schema.cartons.batchId, batch.id), eq(schema.cartons.status, "printed")));
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.release", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { activated: activated.length, note: note.trim() } });
+    await tx.insert(schema.notifications).values({ userId: batch.createdBy, manufacturerId: batch.manufacturerId, kind: "batch_released", title: `${batch.lot} released`, body: `${activated.length.toLocaleString()} units are now verifiable as genuine.`, href: `/app/batches/${batch.id}` });
     return { activated: activated.length };
+  });
+}
+
+/** The release officer declines release: the batch is quarantined for a QA decision. */
+export async function refuseRelease(actor: Actor, batchId: string, reasonCode: string, note: string) {
+  if (!(QA_REASONS as readonly string[]).includes(reasonCode)) throw invalid("Choose a reason.");
+  if (note.trim().length < 10) throw invalid("Explain why release is refused (at least 10 characters).");
+  return getDb().transaction(async (tx) => {
+    const batch = await loadBatch(tx, actor, batchId, true);
+    await authorize(actor, "batch:release", batchScope(batch), { type: "batch", id: batch.id });
+    if (batch.status !== "qa_passed") throw conflict("Only a batch awaiting release can be refused.");
+    const now = new Date();
+    await tx.update(schema.units).set({ state: "QUARANTINED", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "QA_PENDING")));
+    await tx.update(schema.batches).set({ status: "quarantined", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    await tx.insert(schema.qaDecisions).values({ manufacturerId: batch.manufacturerId, batchId: batch.id, decision: "refuse_release", reasonCode, note: note.trim(), decidedBy: actor.userId });
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.release.refused", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { reasonCode, note: note.trim() } });
+  });
+}
+
+/** Temporary suspension of a released batch: consumers immediately see verification as unavailable. */
+export async function suspendBatch(actor: Actor, batchId: string, reasonCode: string, note: string) {
+  if (!(SUSPENSION_REASONS as readonly string[]).includes(reasonCode)) throw invalid("Choose a reason.");
+  if (note.trim().length < 10) throw invalid("Explain the suspension (at least 10 characters).");
+  return getDb().transaction(async (tx) => {
+    const batch = await loadBatch(tx, actor, batchId, true);
+    const scope = batchScope(batch);
+    await authorize(actor, "batch:suspend", scope, { type: "batch", id: batch.id });
+    if (batch.status !== "released") throw conflict("Only a released batch can be suspended.");
+    const now = new Date();
+    const suspended = await tx.update(schema.units).set({ state: "SUSPENDED", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "ACTIVE"))).returning({ id: schema.units.id });
+    await tx.update(schema.batches).set({ status: "suspended", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    await tx.insert(schema.qaDecisions).values({ manufacturerId: batch.manufacturerId, batchId: batch.id, decision: "suspend", reasonCode, note: note.trim(), decidedBy: actor.userId });
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.suspend", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { reasonCode, note: note.trim(), units: suspended.length } });
+    await notifyHolders(tx, { manufacturerId: batch.manufacturerId, permission: "batch:suspend", scope, kind: "batch_suspended", title: `${batch.lot} suspended`, body: `${actor.name}: ${note.trim()}. Lifting the suspension needs a different person.`, href: `/app/batches/${batch.id}?tab=quality`, exclude: [actor.userId] });
+    return { suspended: suspended.length };
+  });
+}
+
+/** Lifting a suspension restores verification; it must be done by someone other than the suspender. */
+export async function liftSuspension(actor: Actor, batchId: string, note: string) {
+  if (note.trim().length < 10) throw invalid("Record why the suspension can be lifted (at least 10 characters).");
+  return getDb().transaction(async (tx) => {
+    const batch = await loadBatch(tx, actor, batchId, true);
+    const scope = batchScope(batch);
+    await authorize(actor, "batch:suspend", scope, { type: "batch", id: batch.id });
+    if (batch.status !== "suspended") throw conflict("This batch is not suspended.");
+    const [last] = await tx.select().from(schema.qaDecisions).where(and(eq(schema.qaDecisions.batchId, batch.id), eq(schema.qaDecisions.decision, "suspend"))).orderBy(sql`${schema.qaDecisions.createdAt} desc`).limit(1);
+    await requireIndependent(actor, "batch:suspend", scope, [{ userId: last?.decidedBy, why: "suspended this batch" }], { type: "batch", id: batch.id });
+    if (batch.expiryDate <= lagosToday()) throw conflict("An expired batch cannot be returned to market.");
+    const now = new Date();
+    const restored = await tx.update(schema.units).set({ state: "ACTIVE", stateChangedAt: now }).where(and(eq(schema.units.batchId, batch.id), eq(schema.units.state, "SUSPENDED"))).returning({ id: schema.units.id });
+    await tx.update(schema.batches).set({ status: "released", lastModifiedBy: actor.userId, updatedAt: now }).where(eq(schema.batches.id, batch.id));
+    await tx.insert(schema.qaDecisions).values({ manufacturerId: batch.manufacturerId, batchId: batch.id, decision: "lift_suspension", reasonCode: "cleared", note: note.trim(), decidedBy: actor.userId });
+    await appendAudit(tx, { manufacturerId: batch.manufacturerId, actorType: "user", actorId: actor.userId, action: "batch.suspension_lifted", resourceType: "batch", resourceId: batch.id, decision: "allow", detail: { note: note.trim(), units: restored.length } });
+    return { restored: restored.length };
   });
 }

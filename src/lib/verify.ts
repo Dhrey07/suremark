@@ -126,6 +126,49 @@ const MESSAGES: Record<VerifyStatus, { headline: string; message: string }> = {
   },
 };
 
+/**
+ * Consumer wording for each lifecycle state that is not a plain release. An unreleased code is not
+ * called counterfeit; a cancelled (voided) or rejected one is flagged as unreliable.
+ */
+const STATE_COPY: Record<string, { headline: string; message: string }> = {
+  RESERVED: {
+    headline: "This code has not been released",
+    message: "This code was issued to the manufacturer but has not been released for sale. That alone does not mean the product is fake. Do not use it until you can confirm with the seller or manufacturer, and please report where you bought it.",
+  },
+  PRINTED_PENDING: {
+    headline: "Not yet approved for release",
+    message: "This product has not been approved for release yet and should not be on sale. Do not use it, and please report where you bought it.",
+  },
+  QA_PENDING: {
+    headline: "Verification pending",
+    message: "This product is still awaiting quality release and should not be on sale yet. Do not use it, and please report where you bought it.",
+  },
+  ON_HOLD: {
+    headline: "Under verification review",
+    message: "The manufacturer is reviewing this product and has not released it. Do not use it, and please report where you bought it.",
+  },
+  QUARANTINED: {
+    headline: "Not cleared for sale",
+    message: "The manufacturer's quality team has not cleared this product for sale. Do not use it, and please report where you bought it.",
+  },
+  REWORK: {
+    headline: "Not cleared for sale",
+    message: "The manufacturer's quality team has not cleared this product for sale. Do not use it, and please report where you bought it.",
+  },
+  REJECTED: {
+    headline: "Not approved for release",
+    message: "This product was not approved for release. Do not use it, and please report where you bought it.",
+  },
+  VOIDED: {
+    headline: "This code is invalid",
+    message: "The manufacturer cancelled this code. Do not rely on this product being genuine, and please report where you bought it.",
+  },
+  SUSPENDED: {
+    headline: "Verification temporarily unavailable",
+    message: "The manufacturer has temporarily paused verification for this batch. This is not a confirmation either way. Please check again later or contact the manufacturer.",
+  },
+};
+
 function result(status: VerifyStatus, extra: Partial<VerifyResult> = {}): VerifyResult {
   return { status, assurance: "identity_only", ...MESSAGES[status], checkedAt: new Date().toISOString(), ...extra };
 }
@@ -414,6 +457,10 @@ async function evaluate(
           source: `Recall issued by ${d.manufacturer.legalName} and approved under dual control`,
         };
       }
+    } else if (d.unit.state === "SUSPENDED") {
+      // A released product whose batch is temporarily suspended: no fraud signal, no product claims.
+      status = "unavailable";
+      signals.push("state_suspended");
     } else if (d.unit.state !== "ACTIVE") {
       status = "not_released";
       signals.push(`state_${d.unit.state.toLowerCase()}`);
@@ -478,7 +525,7 @@ async function evaluate(
       credentialFingerprint: fingerprint,
       protocolVersion,
       channel: ctx.channel,
-      outcome: status as "issued_no_known_alerts" | "suspicious" | "not_released" | "expired" | "recalled",
+      outcome: status === "unavailable" ? "unable_to_verify" : (status as "issued_no_known_alerts" | "suspicious" | "not_released" | "expired" | "recalled"),
       cryptographicResult: "valid",
       registrationResult: "registered",
       lifecycleResult:
@@ -488,9 +535,13 @@ async function evaluate(
             ? "recalled"
             : status === "expired"
               ? "expired"
-              : d.unit.state === "REJECTED" || d.unit.state === "VOIDED"
-                ? "rejected"
-                : "not_released",
+              : status === "unavailable"
+                ? "unavailable"
+                : d.unit.state === "REJECTED" || d.unit.state === "VOIDED"
+                  ? "rejected"
+                  : d.unit.state === "ON_HOLD" || d.unit.state === "QUARANTINED" || d.unit.state === "REWORK"
+                    ? "quarantined"
+                    : "not_released",
       finalVerdict:
         status === "issued_no_known_alerts"
           ? "verified_released"
@@ -500,17 +551,22 @@ async function evaluate(
               ? "unit_recalled"
               : status === "expired"
                 ? "unit_expired"
-                : d.unit.state === "REJECTED" || d.unit.state === "VOIDED"
-                  ? "unit_rejected"
-                  : "unit_not_released",
+                : status === "unavailable"
+                  ? "verification_unavailable"
+                  : d.unit.state === "REJECTED" || d.unit.state === "VOIDED"
+                    ? "unit_rejected"
+                    : d.unit.state === "ON_HOLD" || d.unit.state === "QUARANTINED" || d.unit.state === "REWORK"
+                      ? "unit_quarantined"
+                      : "unit_not_released",
       riskScore: status === "suspicious" ? 70 : status === "not_released" ? 50 : 0,
       region,
       deviceHash: device,
       signals,
     });
 
-    const showDetails = status !== "not_released";
-    return result(status, { ...(showDetails ? details : {}), recall, history, verificationMethod });
+    const showDetails = status !== "not_released" && status !== "unavailable";
+    const copy = status === "not_released" || status === "unavailable" ? STATE_COPY[d.unit.state] : undefined;
+    return result(status, { ...(showDetails ? details : {}), ...(copy ?? {}), recall, history, verificationMethod });
   });
 }
 

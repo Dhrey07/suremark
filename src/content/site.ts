@@ -22,7 +22,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "product-authentication",
     name: "Product authentication",
-    short: "Let consumers and businesses confirm a product was genuinely issued and released.",
+    short: "Let anyone confirm a product was genuinely issued and released.",
     headline: "Know whether a product is genuine, at the moment it matters.",
     intro:
       "A buyer standing in a shop has no reliable way to tell a genuine pack from a convincing copy. Suremark gives each unit an identity that anyone can check, by scanning its QR code, typing its 16-digit code, or dialling a short code on a basic phone.",
@@ -43,7 +43,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "serialization",
     name: "Serialization",
-    short: "Assign a unique, permanent digital identity to every unit and carton.",
+    short: "A unique, permanent identity for every unit and carton.",
     headline: "One unit, one identity. Issued under control.",
     intro:
       "Serialization gives every physical unit its own identity, connected to the carton it travels in, the batch it was produced in and the manufacturer that issued it. In Suremark, identities are generated only after an independent approval.",
@@ -64,7 +64,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "traceability",
     name: "Supply chain traceability",
-    short: "Follow each identity through its lifecycle and see where products are checked.",
+    short: "Follow each identity and see where products are checked.",
     headline: "Every journey leaves a trace. Make it visible.",
     intro:
       "From the production line to the moment a buyer checks a pack, Suremark records the events that matter: issuance, printing, quality release, recall and every consumer verification, with coarse location at state level.",
@@ -84,7 +84,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "brand-protection",
     name: "Brand protection",
-    short: "Surface forged, copied and unreleased identities as cases for your team.",
+    short: "Turn copied and unreleased codes into cases for your team.",
     headline: "Find out about counterfeits before your customers do.",
     intro:
       "Suremark treats unusual verification activity as evidence. Forged codes, copied identities and labels that never left the factory become cases your compliance team can review, investigate and close.",
@@ -105,7 +105,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "batch-management",
     name: "Batch management",
-    short: "Plan, print, reconcile and release production batches with full accountability.",
+    short: "Plan, print, reconcile and release each batch with clear accountability.",
     headline: "From planned batch to released stock, with every step accounted for.",
     intro:
       "A batch in Suremark is more than a lot number. It is a controlled workflow: planned against approved packaging, issued identities after approval, printed on an assigned line, reconciled against a physical count and released by quality assurance.",
@@ -126,7 +126,7 @@ export const SOLUTIONS: Solution[] = [
   {
     slug: "digital-product-records",
     name: "Digital product records",
-    short: "Keep structured product, packaging and batch information connected to every identity.",
+    short: "Product, packaging and batch details linked to every identity.",
     headline: "Product information that travels with the product.",
     intro:
       "Every identity in Suremark points back to a structured record: the product family and variant, packaging configuration, regulatory reference, batch, manufacturing and expiry dates. That record is what a consumer sees when they verify.",
@@ -161,7 +161,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "pharmaceuticals",
     name: "Pharmaceuticals and healthcare",
-    short: "Help patients and pharmacists confirm a pack was issued, released and is not recalled.",
+    short: "Patients and pharmacists can confirm a pack was released and is not recalled.",
     headline: "Confidence for the people who dispense and take medicines.",
     intro: "Falsified and substandard medicines move through informal channels where packaging is easy to imitate. Unit-level identities let a pharmacist or patient check a pack in seconds, and let the manufacturer see where its codes are being checked.",
     challenges: [
@@ -176,7 +176,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "food-and-beverage",
     name: "Food and beverages",
-    short: "Give every bottle and pack a verifiable origin, from the line to the shelf.",
+    short: "A verifiable origin for every bottle and pack.",
     headline: "From production line to shelf, a record you can stand behind.",
     intro: "High-volume food and drink products are refilled, relabelled and diverted. Carton and unit identities, printed on the line and counted before release, make it clear which products genuinely left the factory.",
     challenges: [
@@ -191,7 +191,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "cosmetics",
     name: "Cosmetics and personal care",
-    short: "Protect premium brands from look-alike products and give buyers a simple check.",
+    short: "A simple check that separates genuine products from look-alikes.",
     headline: "Protect what you make, and the people who use it.",
     intro: "Counterfeit cosmetics can cause real harm and erode brand equity. A consumer-friendly check with no app and no account turns every customer into an early-warning signal.",
     challenges: [
@@ -205,7 +205,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "consumer-goods",
     name: "Consumer packaged goods",
-    short: "Know when products show up where they should not, without tracking consumers.",
+    short: "See when products appear where they should not.",
     headline: "Visibility beyond the warehouse door.",
     intro: "Diversion and grey-market resale are hard to see. Coarse, privacy-preserving verification locations reveal where codes are being checked, without tracking individual consumers.",
     challenges: [
@@ -219,7 +219,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "manufacturing",
     name: "Manufacturing",
-    short: "Make serialization part of production, with the right people on the right line.",
+    short: "Serialization built into production, with the right people on each line.",
     headline: "Serialization that fits the way your factory already works.",
     intro: "Suremark models factories, production lines and operator assignments, so codes are requested, approved, printed and counted by the right people on the right line.",
     challenges: [
@@ -233,7 +233,7 @@ export const INDUSTRIES: Industry[] = [
   {
     slug: "agriculture",
     name: "Agricultural products",
-    short: "Bring verification to the inputs farmers depend on, even without mobile data.",
+    short: "Checks for farm inputs, even without mobile data.",
     headline: "Genuine inputs, checked where they are bought.",
     intro: "Fake seed, fertilizer and crop protection products cost harvests. USSD verification works on any phone without mobile data, so checks are possible far from urban retail.",
     challenges: [

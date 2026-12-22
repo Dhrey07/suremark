@@ -180,7 +180,7 @@ export function CheckList({ items, dark = false }: { items: string[]; dark?: boo
 }
 
 /** Closing call to action used across pages. */
-export function DemoBand({ title = "See how Suremark fits your products and your supply chain.", body = "Book a demo with our team. We will walk through serialization, verification and traceability using your own products as the example." }: { title?: string; body?: string }) {
+export function DemoBand({ title = "See how Suremark fits your products and your supply chain.", body = "We will walk you through it using your own products." }: { title?: string; body?: string }) {
   return (
     <section className="bg-navy-900 py-20 text-white sm:py-24">
       <Container className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">

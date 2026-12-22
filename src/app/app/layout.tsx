@@ -60,6 +60,9 @@ export default async function PortalLayout({ children }: { children: React.React
     items.push({ href: "/app/organization/roles", label: "Roles & permissions", section: "Organization", icon: "key" });
     items.push({ href: "/app/organization/hierarchy", label: "Organizational hierarchy", section: "Organization", icon: "network" });
   }
+  if (can(actor, "policy:manage", orgScope) || can(actor, "delegation:manage", orgScope) || can(actor, "label_stock:manage")) {
+    items.push({ href: "/app/organization/governance", label: "Governance", section: "Organization", icon: "shield" });
+  }
   items.push({ href: "/app/notifications", label: "Notifications", badge: unreadNotifications, section: "Organization", icon: "bell" });
   if (can(actor, "audit:read")) items.push({ href: "/app/audit", label: "Audit log", section: "Reporting", icon: "audit" });
 

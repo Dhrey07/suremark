@@ -13,7 +13,14 @@ export const PERMISSION_KEYS = [
   "unit:report_printed",
   "unit:report_rejected",
   "batch:reconcile",
+  "qa:inspect",
   "batch:release",
+  "batch:hold_resolve",
+  "production:resume",
+  "batch:suspend",
+  "carton:aggregate",
+  "distribution:record",
+  "label_stock:manage",
   "recall:initiate",
   "recall:approve",
   "catalog:manage",
@@ -24,6 +31,8 @@ export const PERMISSION_KEYS = [
   "team:manage",
   "roles:manage",
   "org:manage",
+  "delegation:manage",
+  "policy:manage",
 ] as const;
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 
@@ -63,15 +72,28 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { key: "print_job:execute", label: "Run print jobs", description: "Start print jobs and retrieve label data on the line." },
       { key: "unit:report_printed", label: "Report printed labels", description: "Record labels that printed and passed inspection." },
       { key: "unit:report_rejected", label: "Report rejected labels", description: "Retire damaged or unreadable labels." },
+      { key: "production:resume", label: "Resume held or interrupted print runs", description: "Decide whether a stopped run resumes or is cancelled, after a physical check." },
+      { key: "label_stock:manage", label: "Manage label stock", description: "Record blank label stock received, issued, returned and destroyed." },
+    ],
+  },
+  {
+    key: "packing",
+    label: "Packing & distribution",
+    description: "Cartons and custody after release.",
+    items: [
+      { key: "carton:aggregate", label: "Pack and seal cartons", description: "Scan units into cartons, seal and unseal cartons." },
+      { key: "distribution:record", label: "Record distribution events", description: "Record receipts, dispatches, transfers and returns." },
     ],
   },
   {
     key: "quality",
     label: "Quality assurance",
-    description: "Release only after counts balance and samples are checked.",
+    description: "Release only after counts balance and an independent inspection passes.",
     items: [
       { key: "batch:reconcile", label: "Reconcile batches", description: "Confirm the physical count against labels issued." },
+      { key: "qa:inspect", label: "Inspect batches", description: "Record QA inspections, quarantine failures and decide rework or rejection." },
       { key: "batch:release", label: "Release batches", description: "Activate units so consumers can verify them." },
+      { key: "batch:hold_resolve", label: "Resolve count discrepancies", description: "Review a batch on hold and accept or reject its reconciliation." },
     ],
   },
   {
@@ -81,6 +103,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     items: [
       { key: "recall:initiate", label: "Propose recalls", description: "Propose a recall with consumer advice." },
       { key: "recall:approve", label: "Approve recalls", description: "Approve a recall proposed by someone else." },
+      { key: "batch:suspend", label: "Suspend released batches", description: "Temporarily stop verification, or lift a suspension raised by someone else." },
     ],
   },
   {
@@ -109,7 +132,11 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     key: "organization",
     label: "Organization",
     description: "Company-level settings.",
-    items: [{ key: "org:manage", label: "Edit company profile", description: "Update company details and approved email domains." }],
+    items: [
+      { key: "org:manage", label: "Edit company profile", description: "Update company details and approved email domains." },
+      { key: "policy:manage", label: "Manage operating policy", description: "Spare allowance, camera thresholds, SLAs and inspection profiles." },
+      { key: "delegation:manage", label: "Delegate permissions", description: "Grant named, time-limited delegations of permissions you hold." },
+    ],
   },
   {
     key: "audit",

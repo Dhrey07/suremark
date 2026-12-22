@@ -49,13 +49,13 @@ export function ussdResultText(r: VerifyResult): string {
     case "expired":
       return `WARNING: EXPIRED\n${p!.name} batch ${b!.lot} expired ${monthYear(b!.expiryDate)}. Do not use.`;
     case "not_released":
-      return "NOT RELEASED FOR SALE\nDo not use this product. Dial again, option 2 to report where you bought it.";
+      return `${r.headline.toUpperCase()}\nDo not use this product. Dial again, option 2 to report where you bought it.`;
     case "invalid_code":
       return "Code has a typing error. Codes have 16 digits. Please dial again.";
     case "rate_limited":
       return "Too many attempts. Please try again in a few minutes.";
     case "unavailable":
-      return "Service temporarily unavailable. This is NOT a confirmation. Please try later.";
+      return `${r.headline.toUpperCase()}\nThis is NOT a confirmation either way. Please try again later.`;
     default:
       return "UNABLE TO VERIFY\nCheck the code and try again. If correct, do not use; dial again, option 2 to report.";
   }

@@ -15,14 +15,26 @@ import {
   createBatch,
   createBatchSet,
   decideAllocation,
+  decideQuarantine,
+  decideStoppedRun,
   finishPrintJob,
+  liftSuspension,
   reconcileBatch,
+  recordDestruction,
+  recordInspection,
+  refuseRelease,
   rejectLabel,
   releaseBatch,
+  replaceLabel,
+  reportInterruption,
   requestAllocation,
+  resolveHold,
   runLineSimulation,
   startPrintJob,
+  suspendBatch,
 } from "@/lib/services/production";
+import { recordCustodyEvent, scanUnitIntoCarton, sealCarton, unsealCarton } from "@/lib/services/packing";
+import type { CustodyKind } from "@/db/schema";
 import { decideRecall, initiateRecall } from "@/lib/services/recalls";
 
 export async function createBatchAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -168,9 +180,12 @@ export async function reconcileAction(_: ActionState, fd: FormData): Promise<Act
   const actor = await requireActor();
   const batchId = str(fd, "batchId");
   return attempt(async () => {
-    const r = await reconcileBatch(actor, batchId, int(fd, "physicalCount"), str(fd, "note"));
+    const reasonCode = str(fd, "reasonCode");
+    const discrepancy = reasonCode ? { reasonCode, explanation: str(fd, "explanation"), evidence: lines(str(fd, "evidence")) } : undefined;
+    const r = await reconcileBatch(actor, batchId, int(fd, "physicalCount"), str(fd, "note"), discrepancy);
     revalidatePath(`/app/batches/${batchId}`);
-    return { ok: true, message: `Reconciled: ${r.issued} issued = ${r.printed} printed + ${r.rejected} rejected + ${r.voided} voided.` };
+    if (r.onHold) return { ok: true, message: "Discrepancy recorded. The batch is on hold until an independent reviewer decides." };
+    return { ok: true, message: `Reconciled: ${r.issued} issued = ${r.printed} printed + ${r.rejected} rejected + ${r.voided} voided. QA inspection is next.` };
   });
 }
 
@@ -181,6 +196,182 @@ export async function releaseAction(_: ActionState, fd: FormData): Promise<Actio
     const r = await releaseBatch(actor, batchId, fd.get("samplesInspected") === "on", str(fd, "note"));
     revalidatePath(`/app/batches/${batchId}`);
     return { ok: true, message: `Released. ${r.activated} units are now ACTIVE and verifiable by consumers.` };
+  });
+}
+
+const lines = (v: string) => v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+const labelNumbers = (v: string) => v.split(/[\s,]+/).map((x) => Number.parseInt(x, 10)).filter((n) => Number.isInteger(n));
+const done = (batchId: string, message: string): ActionState => {
+  revalidatePath(`/app/batches/${batchId}`);
+  return { ok: true, message };
+};
+
+export async function resolveHoldAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  const accept = str(fd, "decision") === "accept";
+  return attempt(async () => {
+    await resolveHold(actor, str(fd, "holdId"), accept, str(fd, "note"), labelNumbers(str(fd, "retire")));
+    return done(batchId, accept ? "Discrepancy accepted. Reconciliation is complete and QA inspection is next." : "Reconciliation rejected. The batch and its units are permanently rejected.");
+  });
+}
+
+export async function recordInspectionAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const defects = lines(str(fd, "defects")).map((l) => {
+      const [category, n] = l.split(":");
+      return { category: (category ?? "").trim(), count: Number.parseInt((n ?? "1").trim(), 10) || 0 };
+    });
+    const r = await recordInspection(actor, batchId, {
+      outcome: str(fd, "outcome") === "pass" ? "pass" : "fail",
+      sampleSize: int(fd, "sampleSize"),
+      samplingMethod: str(fd, "samplingMethod"),
+      profileId: str(fd, "profileId") || null,
+      defects,
+      cameraChecked: int(fd, "cameraChecked") || 0,
+      cameraFailed: int(fd, "cameraFailed") || 0,
+      observations: str(fd, "observations"),
+      correctiveAction: str(fd, "correctiveAction"),
+      evidence: lines(str(fd, "evidence")),
+    });
+    return done(batchId, r.outcome === "pass" ? `Inspection round ${r.round} passed. An independent release officer can now release the batch.` : `Inspection round ${r.round} failed. The batch is quarantined.`);
+  });
+}
+
+export async function decideQuarantineAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  const decision = str(fd, "decision") === "reject" ? "reject" : "rework";
+  return attempt(async () => {
+    await decideQuarantine(actor, batchId, decision, str(fd, "reasonCode"), str(fd, "note"));
+    return done(batchId, decision === "rework" ? "Sent to rework. A new inspection is needed before release." : "Batch rejected permanently.");
+  });
+}
+
+export async function refuseReleaseAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    await refuseRelease(actor, batchId, str(fd, "reasonCode"), str(fd, "note"));
+    return done(batchId, "Release refused. The batch is quarantined for a QA decision.");
+  });
+}
+
+export async function suspendBatchAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const r = await suspendBatch(actor, batchId, str(fd, "reasonCode"), str(fd, "note"));
+    return done(batchId, `Suspended. ${r.suspended} units now show verification as temporarily unavailable.`);
+  });
+}
+
+export async function liftSuspensionAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const r = await liftSuspension(actor, batchId, str(fd, "note"));
+    return done(batchId, `Suspension lifted. ${r.restored} units verify normally again.`);
+  });
+}
+
+export async function decideStoppedRunAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  const decision = str(fd, "decision") === "cancel" ? "cancel" : "resume";
+  return attempt(async () => {
+    const r = await decideStoppedRun(actor, str(fd, "jobId"), decision, str(fd, "note"), int(fd, "unreported"));
+    revalidatePath(`/app/print-jobs/${str(fd, "jobId")}`);
+    return done(batchId, decision === "resume" ? "Run released to resume. The operator can start the job again." : `Run cancelled. ${r.voided} never-printed identities were voided.`);
+  });
+}
+
+export async function reportInterruptionAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const jobId = str(fd, "jobId");
+  return attempt(async () => {
+    const last = str(fd, "lastConfirmedLabel");
+    await reportInterruption(actor, jobId, str(fd, "reason"), last ? Number.parseInt(last, 10) : null);
+    revalidatePath(`/app/print-jobs/${jobId}`);
+    return { ok: true, message: "Interruption recorded. Printing stops until the physical output is checked and a resume or cancel decision is made." };
+  });
+}
+
+export async function replaceLabelAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const jobId = str(fd, "jobId");
+  return attempt(async () => {
+    const [unit] = await getDb()
+      .select({ id: schema.units.id })
+      .from(schema.units)
+      .where(and(eq(schema.units.printJobId, jobId), eq(schema.units.labelIndex, int(fd, "labelIndex"))));
+    if (!unit) throw notFound("No label with that number in this print job.");
+    const r = await replaceLabel(actor, jobId, unit.id, str(fd, "reason"));
+    revalidatePath(`/app/print-jobs/${jobId}`);
+    return { ok: true, message: `Label retired. Print replacement label #${String(r.replacementLabelIndex).padStart(4, "0")} in its place.` };
+  });
+}
+
+export async function recordDestructionAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const [unit] = await getDb()
+      .select({ id: schema.units.id })
+      .from(schema.units)
+      .where(and(eq(schema.units.batchId, batchId), eq(schema.units.labelIndex, int(fd, "labelIndex"))));
+    if (!unit) throw notFound("No label with that number in this batch.");
+    await recordDestruction(actor, unit.id, str(fd, "reason"), str(fd, "witnessUserId") || null);
+    return done(batchId, "Destruction recorded.");
+  });
+}
+
+async function unitByLabel(batchId: string, labelIndex: number) {
+  const [unit] = await getDb().select({ id: schema.units.id }).from(schema.units).where(and(eq(schema.units.batchId, batchId), eq(schema.units.labelIndex, labelIndex)));
+  if (!unit) throw notFound("No unit with that label number in this batch.");
+  return unit.id;
+}
+
+export async function scanUnitAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const r = await scanUnitIntoCarton(actor, str(fd, "cartonId"), await unitByLabel(batchId, int(fd, "labelIndex")), str(fd, "moveReason") || undefined);
+    return done(batchId, `Unit #${String(r.labelIndex).padStart(4, "0")} scanned into ${r.cartonCode}.`);
+  });
+}
+
+export async function sealCartonAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    if (str(fd, "op") === "unseal") {
+      await unsealCarton(actor, str(fd, "cartonId"), str(fd, "reason"));
+      return done(batchId, "Carton unsealed. Rescan its units before sealing again.");
+    }
+    const r = await sealCarton(actor, str(fd, "cartonId"));
+    return done(batchId, `Carton sealed with ${r.units} units.`);
+  });
+}
+
+export async function recordCustodyAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireActor();
+  const batchId = str(fd, "batchId");
+  return attempt(async () => {
+    const label = str(fd, "labelIndex");
+    await recordCustodyEvent(actor, batchId, {
+      kind: str(fd, "kind") as CustodyKind,
+      cartonId: str(fd, "cartonId") || null,
+      unitId: label ? await unitByLabel(batchId, Number.parseInt(label, 10)) : null,
+      origin: str(fd, "origin"),
+      destination: str(fd, "destination"),
+      reference: str(fd, "reference"),
+      documentRef: str(fd, "documentRef"),
+      custody: str(fd, "custody") === "confirmed" ? "confirmed" : "claimed",
+    });
+    return done(batchId, "Distribution event recorded.");
   });
 }
 

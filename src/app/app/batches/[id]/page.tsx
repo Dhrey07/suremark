@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
 import { BatchStatus, UNIT_STATES } from "@/components/status";
+import { CartonPacking, DestructionCard, DistributionPanel, HoldReview, InspectionForm, PrintRunsCard, QualityHistory, QuarantineDecision, ReconcileForm, ReleaseForms, SuspensionForms } from "@/components/batch-workflow";
+import { getBatchWorkflow, type BatchWorkflow } from "@/lib/workflow-queries";
 import { Icon, type IconName } from "@/components/icons";
 import { buttonClass, ButtonLink, Card, CardHeader, cx, Field, inputClass, Notice, PageHeader, Tabs } from "@/components/ui";
 import { can, type Actor } from "@/lib/authz";
@@ -42,6 +44,28 @@ const ACTION_LABELS: Record<string, string> = {
   "recall.initiate": "Recall proposed",
   "recall.approve": "Recall approved",
   "recall.reject": "Recall rejected",
+  "batch.reconcile.hold": "Count discrepancy, batch on hold",
+  "batch.hold.accept": "Discrepancy accepted after review",
+  "batch.hold.reject": "Reconciliation rejected",
+  "qa.inspection.pass": "QA inspection passed",
+  "qa.inspection.fail": "QA inspection failed, quarantined",
+  "qa.rework": "Sent to rework",
+  "qa.reject": "Rejected by QA",
+  "batch.release.refused": "Release refused",
+  "batch.suspend": "Verification suspended",
+  "batch.suspension_lifted": "Suspension lifted",
+  "print_job.camera_hold": "Production held by camera threshold",
+  "print_job.interrupted": "Print run interrupted",
+  "print_job.resume": "Stopped run resumed",
+  "print_job.cancel": "Stopped run cancelled",
+  "production.label_reprint": "Controlled reprint",
+  "production.label_destroyed": "Label destruction recorded",
+  "carton.seal": "Carton sealed",
+  "carton.unseal": "Carton unsealed",
+  "carton.move_unit": "Unit moved between cartons",
+  "qa:inspect": "Inspection refused",
+  "batch:reconcile": "Reconciliation refused",
+  "batch:hold_resolve": "Hold review refused",
 };
 
 function describe(detail: Record<string, unknown>) {
@@ -56,21 +80,23 @@ function describe(detail: Record<string, unknown>) {
 }
 
 function Steps({ status, counts }: { status: string; counts: Record<string, number> }) {
-  const order = ["draft", "allocation_pending", "allocated", "reconciled", "released"];
-  const idx = status === "recalled" ? 4 : order.indexOf(status);
+  // Position of each status on the six-step path; exception states sit on the step they block.
+  const position: Record<string, number> = { draft: 0, allocation_pending: 1, allocated: 2, on_hold: 3, reconciled: 4, quarantined: 4, rework: 4, rejected: 4, qa_passed: 5, released: 6, suspended: 6, recalled: 6 };
+  const idx = position[status] ?? 0;
   const printed = (counts.PRINTED_PENDING ?? 0) + (counts.QA_PENDING ?? 0) + (counts.ACTIVE ?? 0) + (counts.RECALLED ?? 0) > 0;
   const steps: { label: string; done: boolean; icon: IconName }[] = [
     { label: "Draft", done: idx >= 1, icon: "audit" },
     { label: "Identities issued", done: idx >= 2, icon: "qr" },
     { label: "Printed & verified", done: idx >= 3 || (idx === 2 && printed), icon: "printer" },
-    { label: "Reconciled", done: idx >= 3, icon: "approvals" },
-    { label: status === "recalled" ? "Recalled" : "QA released", done: idx >= 4, icon: status === "recalled" ? "recall" : "shield" },
+    { label: status === "on_hold" ? "On hold" : "Reconciled", done: idx >= 4, icon: "approvals" },
+    { label: status === "quarantined" ? "Quarantined" : status === "rework" ? "Rework" : status === "rejected" ? "Rejected" : "QA inspected", done: idx >= 5, icon: "check" },
+    { label: status === "recalled" ? "Recalled" : status === "suspended" ? "Suspended" : "Released", done: idx >= 6, icon: status === "recalled" ? "recall" : "shield" },
   ];
   const current = steps.findIndex((st) => !st.done);
   return (
-    <ol className="grid grid-cols-5" aria-label="Batch lifecycle">
+    <ol className="grid grid-cols-6" aria-label="Batch lifecycle">
       {steps.map((st, i) => {
-        const recalled = status === "recalled" && i === 4;
+        const recalled = (status === "recalled" && i === 5) || (["quarantined", "rejected"].includes(status) && i === 4) || (status === "on_hold" && i === 3);
         const active = i === current;
         return (
           <li key={st.label} className="relative flex min-w-0 flex-col items-center text-center" aria-current={active ? "step" : undefined}>
@@ -139,7 +165,7 @@ function Timeline({ d, detailed = false }: { d: Detail; detailed?: boolean }) {
   );
 }
 
-function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
+function ActionPanel({ actor, d, w }: { actor: Actor; d: Detail; w: BatchWorkflow }) {
   const { batch } = d;
   const pending = d.approvals.find((a) => a.status === "pending" && a.action === "identity_allocation");
   const openRecall = d.recalls.find((r) => r.status === "pending_approval");
@@ -147,11 +173,11 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
 
   if (batch.status === "draft") {
     if (!can(actor, "identity:allocate:request", batch)) return <Notice>Waiting for a production manager to request unit identities.</Notice>;
-    const max = batch.plannedQuantity + Math.floor((batch.plannedQuantity * 10) / 100);
+    const max = batch.plannedQuantity + Math.floor((batch.plannedQuantity * w.policy.spareAllowancePercent) / 100);
     return (
       <ActionForm action={requestAllocationAction} className="space-y-3">
         <input type="hidden" name="batchId" value={batch.id} />
-        <Field label="Identities to request" hint={`Up to ${max.toLocaleString()} (planned quantity + 10% spoilage allowance).`}>
+        <Field label="Identities to request" hint={`Up to ${max.toLocaleString()} (planned quantity + ${w.policy.spareAllowancePercent}% spare allowance from your operating policy). Spares cover damaged labels and controlled reprints.`}>
           <input name="quantity" type="number" min={1} max={max} defaultValue={batch.plannedQuantity} required className={inputClass} />
         </Field>
         <Field label="Note for the approver (optional)">
@@ -201,59 +227,33 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
   }
 
   if (batch.status === "allocated" && d.job) {
+    if (d.job.status === "held" || d.job.status === "interrupted") {
+      return <Notice tone="amber" title={d.job.status === "held" ? "Production held" : "Print run interrupted"}>Printing has stopped. The physical output must be checked and a resume or cancel decision recorded on the Print & Export tab.</Notice>;
+    }
     if (d.job.status !== "completed") {
       return (
         <div className="space-y-3">
           <Notice tone="blue" title={d.job.status === "ready" ? "Print job ready" : "Printing in progress"}>
-            {d.job.quantity.toLocaleString()} identities are reserved for {d.line.name}. Units stay inactive until the run is reconciled and QA releases
-            the batch.
+            {d.job.quantity.toLocaleString()} identities are reserved for {d.line.name}. Units stay inactive until the run is reconciled, inspected and released.
           </Notice>
           {can(actor, "print_job:execute", batch) && <ButtonLink href={`/app/print-jobs/${d.job.id}`}>Open print job</ButtonLink>}
         </div>
       );
     }
-    if (!can(actor, "batch:reconcile", batch)) return <Notice>Print run finished. Waiting for reconciliation by production or QA.</Notice>;
-    const printed = d.counts.PRINTED_PENDING ?? 0;
-    return (
-      <ActionForm action={reconcileAction} className="space-y-3">
-        <input type="hidden" name="batchId" value={batch.id} />
-        <p className="text-sm text-navy-700">
-          The line reported <span className="font-semibold">{printed.toLocaleString()}</span> good labels. Enter the physical count of finished units.
-          If it does not match, no unit is activated.
-        </p>
-        <Field label="Physical count of finished units">
-          <input name="physicalCount" type="number" min={0} required className={inputClass} />
-        </Field>
-        <Field label="Note (optional)">
-          <input name="note" className={inputClass} placeholder="e.g. Counted from line counter and pallet tally" />
-        </Field>
-        <SubmitButton>Reconcile batch</SubmitButton>
-      </ActionForm>
-    );
+    if (!can(actor, "batch:reconcile", batch)) return <Notice>Print run finished. Waiting for reconciliation by QA.</Notice>;
+    return <ReconcileForm batch={batch} printed={d.counts.PRINTED_PENDING ?? 0} w={w} />;
   }
 
-  if (batch.status === "reconciled") {
-    if (!can(actor, "batch:release", batch)) return <Notice>Reconciled. Waiting for QA release.</Notice>;
-    const requester = d.approvals.find((a) => a.action === "identity_allocation" && a.status === "approved")?.requesterId;
-    const conflict =
-      batch.createdBy === actor.userId ? "created this batch" : requester === actor.userId ? "requested its identities" : d.printerIds.includes(actor.userId) ? "reported its production" : null;
-    if (conflict) return <Notice tone="amber" title="Independent release required">You {conflict}, so another QA officer must release it.</Notice>;
-    return (
-      <ActionForm action={releaseAction} className="space-y-3">
-        <input type="hidden" name="batchId" value={batch.id} />
-        <label className="flex items-start gap-2 text-sm text-navy-700">
-          <input type="checkbox" name="samplesInspected" required className="mt-0.5 size-4 rounded border-navy-200" />
-          Physical samples inspected and label data checked against the batch record.
-        </label>
-        <Field label="QA release note">
-          <input name="note" required className={inputClass} placeholder="e.g. Retained samples conform; COA attached" />
-        </Field>
-        <SubmitButton>Release batch and activate {(d.counts.QA_PENDING ?? 0).toLocaleString()} units</SubmitButton>
-      </ActionForm>
-    );
+  if (batch.status === "on_hold") return <HoldReview actor={actor} batch={batch} w={w} />;
+  if (batch.status === "reconciled" || batch.status === "rework") return <InspectionForm actor={actor} batch={batch} w={w} eligible={(d.counts.QA_PENDING ?? 0) + (d.counts.REWORK ?? 0)} />;
+  if (batch.status === "quarantined") return <QuarantineDecision actor={actor} batch={batch} w={w} />;
+  if (batch.status === "qa_passed") return <ReleaseForms actor={actor} batch={batch} w={w} units={d.counts.QA_PENDING ?? 0} />;
+  if (batch.status === "rejected") {
+    return <Notice tone="red" title="Rejected">This batch was rejected. Its identities are permanently retired and can never be activated.</Notice>;
   }
 
-  if (batch.status === "released") {
+  if (batch.status === "released" || batch.status === "suspended") {
+    if (batch.status === "suspended" && !openRecall && !can(actor, "recall:initiate", batch)) return <Notice tone="amber" title="Suspended">Verification is temporarily paused for this batch.</Notice>;
     if (openRecall) {
       if (openRecall.initiatedBy === actor.userId)
         return <Notice tone="amber" title="Recall awaiting a second approver">You proposed it; dual control requires another authorised person.</Notice>;
@@ -280,11 +280,11 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
         </div>
       );
     }
-    if (!can(actor, "recall:initiate", batch)) return <Notice tone="green" title="Released">Units are active and verifiable on all channels.</Notice>;
+    if (!can(actor, "recall:initiate", batch)) return batch.status === "suspended" ? null : <Notice tone="green" title="Released">Units are active and verifiable on all channels.</Notice>;
     return (
       <ActionForm action={initiateRecallAction} className="space-y-3">
         <input type="hidden" name="batchId" value={batch.id} />
-        <Notice tone="green">Released. Units are active and verifiable on all channels.</Notice>
+        {batch.status === "released" && <Notice tone="green">Released. Units are active and verifiable on all channels.</Notice>}
         <Field label="Recall reason">
           <input name="reason" required minLength={10} className={inputClass} placeholder="e.g. Out-of-specification assay result" />
         </Field>
@@ -292,6 +292,7 @@ function ActionPanel({ actor, d }: { actor: Actor; d: Detail }) {
           <input name="advice" required minLength={10} className={inputClass} placeholder="e.g. Stop using and return to the pharmacy" />
         </Field>
         <SubmitButton variant="danger">Propose recall</SubmitButton>
+        <p className="text-[13px] text-navy-500">For a temporary pause while you investigate, use suspension instead.</p>
       </ActionForm>
     );
   }
@@ -319,9 +320,10 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
   }
   const { batch, product } = d;
   const total = Object.values(d.counts).reduce((a, b) => a + b, 0);
-  const tab = ["overview", "units", "print", "quality", "activity"].includes(sp.tab ?? "") ? sp.tab! : "overview";
+  const tab = ["overview", "units", "print", "quality", "distribution", "activity"].includes(sp.tab ?? "") ? sp.tab! : "overview";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const cartonId = sp.carton && UUID_RE.test(sp.carton) ? sp.carton : undefined;
+  const w = await getBatchWorkflow(actor, id, sp.carton && UUID_RE.test(sp.carton) ? sp.carton : undefined);
   const unitPage = tab === "units" ? await getBatchUnits(actor, id, { cartonId, loose: sp.loose === "1", page, pageSize: 24 }) : null;
   const allCodes = tab === "print" && total <= 1000 ? await getBatchUnits(actor, id, { pageSize: 1000 }) : null;
   const baseUrl = tab === "print" ? await publicBaseUrl() : "";
@@ -332,7 +334,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
     `Manufactured: ${formatDate(batch.manufactureDate)}`, `Expires: ${formatDate(batch.expiryDate)}`, `Factory: ${d.factory.name}`, `Production Line: ${d.line.name}`,
     `Created By: ${createdBy}`, `Created: ${formatDateTime(batch.createdAt)}`,
   ].join("\n");
-  const tabs = [{ key: "overview", label: "Overview" }, { key: "units", label: "Cartons & Units" }, { key: "print", label: "Print & Export" }, { key: "quality", label: "Quality Review" }, { key: "activity", label: "Activity History" }];
+  const tabs = [{ key: "overview", label: "Overview" }, { key: "units", label: "Cartons & Units" }, { key: "print", label: "Print & Export" }, { key: "quality", label: "Quality Review" }, { key: "distribution", label: "Distribution" }, { key: "activity", label: "Activity History" }];
   return (
     <>
       <PageHeader
@@ -358,7 +360,10 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
           <Card>
             <CardHeader icon="arrowRight" title="Next step" description="What this batch needs to move forward" />
             <div className="p-5">
-              <ActionPanel actor={actor} d={d} />
+              <div className="space-y-4">
+                <ActionPanel actor={actor} d={d} w={w} />
+                <SuspensionForms actor={actor} batch={batch} w={w} />
+              </div>
             </div>
           </Card>
           {batch.cartonCount && (
@@ -464,6 +469,10 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
             ))}</div>
             <div className="flex items-center justify-between border-t border-navy-100 p-4 text-sm"><span>{unitPage.total.toLocaleString()} records</span><div className="flex gap-2">{page > 1 && <Link className={buttonClass("secondary", "sm")} href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page - 1}`}>Previous</Link>}{page * unitPage.pageSize < unitPage.total && <Link className={buttonClass("secondary", "sm")} href={`?tab=units${cartonId ? `&carton=${cartonId}` : sp.loose === "1" ? "&loose=1" : ""}&page=${page + 1}`}>Next</Link>}</div></div>
           </> : <div className="p-8 text-center text-sm text-navy-400">No unit identities in this selection yet.</div>}
+          {cartonId && (() => {
+            const carton = d.cartons.find((c) => c.id === cartonId);
+            return carton ? <CartonPacking actor={actor} batch={batch} carton={carton} w={w} /> : null;
+          })()}
         </Card>
       </div>}
 
@@ -481,13 +490,22 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
           </div>
           <div className="border-t border-navy-100 px-5 py-4 text-xs leading-5 text-navy-400">Downloads are tenant-scoped, audited, deterministically ordered and recorded as short-lived export jobs. Generating a file does not mark any physical label as printed.</div>
         </Card>
+        <div className="space-y-6">
+        <PrintRunsCard actor={actor} batch={batch} jobId={d.job?.id ?? null} jobStatus={d.job?.status ?? null} w={w} />
+        <DestructionCard actor={actor} batch={batch} w={w} />
         <Card><CardHeader icon="clock" title="Export history" description="Latest audited requests" /><div className="divide-y divide-navy-100">{d.exports.length ? d.exports.map((job) => <div key={job.id} className="px-5 py-3 text-sm"><div className="flex justify-between gap-3"><span className="font-medium text-navy-900">{job.type.replaceAll("_", " ")}</span><span className="capitalize text-navy-400">{job.status}</span></div><div className="mt-1 text-xs text-navy-400">{formatDateTime(job.createdAt)} · {job.recordCount ?? "Unknown number of"} records</div></div>) : <div className="p-5 text-sm text-navy-400">No exports have been generated.</div>}</div></Card>
+        </div>
       </div>}
 
-      {tab === "quality" && <div className="grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader icon="shield" title="Quality review & release" /><div className="p-5"><ActionPanel actor={actor} d={d} /></div></Card>
+      {tab === "quality" && <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className="space-y-6">
+          <Card><CardHeader icon="shield" title="Quality review & release" /><div className="space-y-4 p-5"><ActionPanel actor={actor} d={d} w={w} /><SuspensionForms actor={actor} batch={batch} w={w} /></div></Card>
+          <QualityHistory w={w} />
+        </div>
         <Card><CardHeader icon="approvals" title="Reconciliation" />{d.reconciliation ? <div className="space-y-3 p-5 text-sm text-navy-700"><p>Performed by <strong>{d.userName[d.reconciliation.performedBy]}</strong> on {formatDateTime(d.reconciliation.createdAt)}.</p><p className="rounded-xl bg-brand-50 p-4 tabular">{d.reconciliation.issued} issued = {d.reconciliation.printed} printed + {d.reconciliation.rejected} rejected + {d.reconciliation.voided} voided</p><p>Physical finished-unit count: <strong>{d.reconciliation.physicalCount}</strong></p></div> : <div className="p-5 text-sm text-navy-400">Reconciliation has not been completed.</div>}</Card>
       </div>}
+
+      {tab === "distribution" && <DistributionPanel actor={actor} batch={batch} cartons={d.cartons} w={w} />}
 
       {tab === "activity" && <Card>
         <CardHeader icon="activity" title="Complete activity history" description="Immutable actor IDs, timestamps and workflow outcomes from the tamper-evident audit log" />

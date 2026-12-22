@@ -8,6 +8,7 @@ import {
   finishPrintJob,
   getPrintLabels,
   reconcileBatch,
+  recordInspection,
   rejectLabel,
   releaseBatch,
   reportProductionEvents,
@@ -31,27 +32,27 @@ const code = (p: Promise<unknown>) => p.then(() => "ok", (e) => (e instanceof Do
 describe("issuance", () => {
   it("issues unique identities, credentials and codes only after independent approval", async () => {
     const batch = await draftBatch(t, 300);
-    const req = await requestAllocation(t.actors.productionManager, batch.id, 330, "");
+    const req = await requestAllocation(t.actors.productionManager, batch.id, 315, "");
     expect(await code(decideAllocation(t.actors.productionManager, req.id, true, ""))).toBe("forbidden");
 
     const res = await decideAllocation(t.actors.factoryManager, req.id, true, "");
     expect(res.approved).toBe(true);
     const db = getDb();
     const units = await db.select().from(schema.units).where(eq(schema.units.batchId, batch.id));
-    expect(units).toHaveLength(330);
-    expect(new Set(units.map((u) => u.randomIdentity.toString("hex"))).size).toBe(330);
+    expect(units).toHaveLength(315);
+    expect(new Set(units.map((u) => u.randomIdentity.toString("hex"))).size).toBe(315);
     expect(units.every((u) => u.state === "RESERVED")).toBe(true);
     const codes = await db.select().from(schema.manualCodes);
-    expect(new Set(codes.map((c) => c.lookupDigest.toString("hex"))).size).toBe(330);
+    expect(new Set(codes.map((c) => c.lookupDigest.toString("hex"))).size).toBe(315);
     const credentials = await db.select().from(schema.credentials);
-    expect(credentials).toHaveLength(330);
+    expect(credentials).toHaveLength(315);
     expect(credentials.every((credential) => credential.cuisVersion === 1 && credential.cuisAuthTag?.length === 16 && credential.cuisPayload?.startsWith("Q1VJU"))).toBe(true);
     const [allocation] = await db.select().from(schema.identityAllocations);
-    expect(allocation).toMatchObject({ status: "completed", requestedQuantity: 330, issuedCount: 330, attempts: 1 });
+    expect(allocation).toMatchObject({ status: "completed", requestedQuantity: 315, issuedCount: 315, attempts: 1 });
     // Retrying the same approved request is idempotent and returns the original print job.
     const replay = await decideAllocation(t.actors.owner, req.id, true, "");
     expect(replay).toEqual(res);
-    expect(await db.$count(schema.units)).toBe(330);
+    expect(await db.$count(schema.units)).toBe(315);
   });
 
   it("records maker-checker denials in the audit log", async () => {
@@ -71,10 +72,10 @@ describe("issuance", () => {
     expect(denials[0].detail).toMatchObject({ reason: "separation_of_duties" });
   });
 
-  it("enforces the batch quota (planned + 10%)", async () => {
+  it("enforces the batch quota (planned + policy spare allowance, 5% by default)", async () => {
     const batch = await draftBatch(t, 100);
-    expect(await code(requestAllocation(t.actors.productionManager, batch.id, 111, ""))).toBe("invalid");
-    expect(await code(requestAllocation(t.actors.productionManager, batch.id, 110, ""))).toBe("ok");
+    expect(await code(requestAllocation(t.actors.productionManager, batch.id, 106, ""))).toBe("invalid");
+    expect(await code(requestAllocation(t.actors.productionManager, batch.id, 105, ""))).toBe("ok");
     expect(await code(requestAllocation(t.actors.productionManager, batch.id, 10, ""))).toBe("conflict");
   });
 
@@ -126,7 +127,7 @@ describe("production and release", () => {
     await startPrintJob(t.actors.operator, printJobId);
     await runLineSimulation(t.actors.operator, printJobId, randomUUID(), { smudged: 0, holdBack: 0 });
     await finishPrintJob(t.actors.operator, printJobId);
-    expect(await code(reconcileBatch(t.actors.productionManager, batch.id, 9, ""))).toBe("conflict");
+    expect(await code(reconcileBatch(t.actors.qa, batch.id, 9, ""))).toBe("conflict");
     const counts = await getDb().transaction((tx) => unitStateCounts(tx, batch.id));
     expect(counts).toEqual({ PRINTED_PENDING: 10 });
   });
@@ -135,10 +136,10 @@ describe("production and release", () => {
     const { batch, printJobId } = await allocatedBatch(t, 10);
     await startPrintJob(t.actors.operator, printJobId);
     await runLineSimulation(t.actors.operator, printJobId, randomUUID(), { smudged: 0, holdBack: 0 });
-    expect(await code(reconcileBatch(t.actors.productionManager, batch.id, 10, ""))).toBe("conflict");
+    expect(await code(reconcileBatch(t.actors.qa, batch.id, 10, ""))).toBe("conflict");
     await finishPrintJob(t.actors.operator, printJobId);
-    expect(await code(releaseBatch(t.actors.qa, batch.id, true, "ok"))).toBe("conflict");
-    await reconcileBatch(t.actors.productionManager, batch.id, 10, "");
+    expect(await code(releaseBatch(t.actors.qaRelease, batch.id, true, "ok"))).toBe("conflict");
+    await reconcileBatch(t.actors.qa, batch.id, 10, "");
     const counts = await getDb().transaction((tx) => unitStateCounts(tx, batch.id));
     expect(counts).toEqual({ QA_PENDING: 10 });
   });
@@ -162,9 +163,14 @@ describe("production and release", () => {
     await startPrintJob(t.actors.operator, printJobId);
     await runLineSimulation(t.actors.operator, printJobId, randomUUID(), { smudged: 0, holdBack: 0 });
     await finishPrintJob(t.actors.operator, printJobId);
-    await reconcileBatch(dual, batch.id, 5, "");
+    // Production personnel may not reconcile their own batch.
+    await expect(reconcileBatch(dual, batch.id, 5, "")).rejects.toThrow(/Independent approver required/);
+    await reconcileBatch(t.actors.qa, batch.id, 5, "");
+    await recordInspection(t.actors.qa, batch.id, { outcome: "pass", sampleSize: 5, samplingMethod: "All units" });
     await expect(releaseBatch(dual, batch.id, true, "ok")).rejects.toThrow(/Independent approver required/);
-    expect(await code(releaseBatch(t.actors.qa, batch.id, true, "ok"))).toBe("ok");
+    // The reconciler and passing inspector may not release either.
+    await expect(releaseBatch(t.actors.qa, batch.id, true, "ok")).rejects.toThrow(/Independent approver required/);
+    expect(await code(releaseBatch(t.actors.qaRelease, batch.id, true, "ok"))).toBe("ok");
   });
 
   it("makes production events idempotent and outcomes immutable", async () => {

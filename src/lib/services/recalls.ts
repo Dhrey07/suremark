@@ -4,6 +4,7 @@ import { appendAudit } from "../audit";
 import { authorize, requireIndependent, type Actor } from "../authz";
 import { isUniqueViolation } from "../db-errors";
 import { conflict, forbidden, invalid, notFound } from "../errors";
+import { notifyHolders } from "./support";
 
 function tenantOf(actor: Actor) {
   if (!actor.membership) throw forbidden();
@@ -22,7 +23,7 @@ export async function initiateRecall(actor: Actor, batchId: string, reason: stri
       .for("update");
     if (!batch) throw notFound("Batch not found");
     await authorize(actor, "recall:initiate", { manufacturerId, factoryId: batch.factoryId, lineId: batch.lineId }, { type: "batch", id: batch.id });
-    if (batch.status !== "released") throw conflict("Only a released batch can be recalled.");
+    if (batch.status !== "released" && batch.status !== "suspended") throw conflict("Only a released or suspended batch can be recalled.");
     try {
       const [request] = await tx
         .insert(schema.approvalRequests)
@@ -55,6 +56,17 @@ export async function initiateRecall(actor: Actor, batchId: string, reason: stri
         resourceId: batch.id,
         decision: "allow",
         detail: { recallId: recall.id, approvalRequestId: request.id, reason: reason.trim() },
+      });
+      // Recalls escalate immediately: every independent approver is told at once.
+      await notifyHolders(tx, {
+        manufacturerId,
+        permission: "recall:approve",
+        scope: { manufacturerId, factoryId: batch.factoryId, lineId: batch.lineId },
+        kind: "recall_pending",
+        title: `Recall proposed for ${batch.lot}`,
+        body: `${actor.name}: ${reason.trim()}. An independent approval is needed before consumers are warned.`,
+        href: "/app/approvals",
+        exclude: [actor.userId],
       });
       return recall;
     } catch (err) {
@@ -99,7 +111,7 @@ export async function decideRecall(actor: Actor, recallId: string, approve: bool
       const updated = await tx
         .update(schema.units)
         .set({ state: "RECALLED", stateChangedAt: now })
-        .where(and(eq(schema.units.batchId, batch.id), inArray(schema.units.state, ["ACTIVE"])))
+        .where(and(eq(schema.units.batchId, batch.id), inArray(schema.units.state, ["ACTIVE", "SUSPENDED"])))
         .returning({ id: schema.units.id });
       recalledUnits = updated.length;
       await tx.update(schema.batches).set({ status: "recalled" }).where(eq(schema.batches.id, batch.id));
@@ -115,6 +127,7 @@ export async function decideRecall(actor: Actor, recallId: string, approve: bool
       decision: "allow",
       detail: { batchId: batch.id, recalledUnits, reason: reason.trim() || null },
     });
+    await tx.insert(schema.notifications).values({ userId: recall.initiatedBy, manufacturerId, kind: approve ? "recall_active" : "recall_rejected", title: `Recall of ${batch.lot} ${approve ? "is now active" : "was rejected"}`, body: approve ? `${recalledUnits.toLocaleString()} units now show a recall warning on every verification channel.` : reason.trim(), href: `/app/batches/${batch.id}` });
     return { approved: approve, recalledUnits };
   });
 }

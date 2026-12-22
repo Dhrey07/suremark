@@ -9,6 +9,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -37,6 +38,12 @@ export const batchStatus = pgEnum("batch_status", [
   "reconciled",
   "released",
   "recalled",
+  "on_hold",
+  "qa_passed",
+  "quarantined",
+  "rework",
+  "rejected",
+  "suspended",
 ]);
 export const unitState = pgEnum("unit_state", [
   "RESERVED",
@@ -46,8 +53,12 @@ export const unitState = pgEnum("unit_state", [
   "VOIDED",
   "REJECTED",
   "RECALLED",
+  "ON_HOLD",
+  "QUARANTINED",
+  "REWORK",
+  "SUSPENDED",
 ]);
-export const printJobStatus = pgEnum("print_job_status", ["ready", "in_progress", "completed"]);
+export const printJobStatus = pgEnum("print_job_status", ["ready", "in_progress", "completed", "interrupted", "held"]);
 export const productionEventType = pgEnum("production_event_type", ["printed", "rejected", "unused"]);
 export const approvalAction = pgEnum("approval_action", ["identity_allocation", "recall"]);
 export const recallStatus = pgEnum("recall_status", ["pending_approval", "active", "rejected"]);
@@ -625,6 +636,8 @@ export const cartons = pgTable(
     status: cartonStatus("status").notNull().default("reserved"),
     printedAt: timestamp("printed_at", { withTimezone: true }),
     reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+    sealedAt: timestamp("sealed_at", { withTimezone: true }),
+    sealedBy: uuid("sealed_by").references(() => users.id),
     createdAt: createdAt(),
   },
   (t) => [
@@ -807,6 +820,7 @@ export const reconciliations = pgTable("reconciliations", {
   physicalCount: integer("physical_count").notNull(),
   performedBy: uuid("performed_by").notNull().references(() => users.id),
   note: text("note"),
+  holdId: uuid("hold_id"),
   createdAt: createdAt(),
 });
 
@@ -950,3 +964,191 @@ export const auditEvents = pgTable(
     index("audit_resource").on(t.resourceId),
   ],
 );
+
+// ---------- Workflow hardening (0013)
+
+export const manufacturerPolicies = pgTable("manufacturer_policies", {
+  manufacturerId: uuid("manufacturer_id").primaryKey().references(() => manufacturers.id),
+  spareAllowancePercent: numeric("spare_allowance_percent", { precision: 4, scale: 1, mode: "number" }).notNull().default(5),
+  cameraMinSample: integer("camera_min_sample").notNull().default(50),
+  cameraFailureThresholdPercent: numeric("camera_failure_threshold_percent", { precision: 5, scale: 2, mode: "number" }).notNull().default(5),
+  approvalSlaHours: integer("approval_sla_hours").notNull().default(48),
+  qaSlaHours: integer("qa_sla_hours").notNull().default(48),
+  holdSlaHours: integer("hold_sla_hours").notNull().default(72),
+  requireDestructionRecord: boolean("require_destruction_record").notNull().default(false),
+  updatedBy: uuid("updated_by").references(() => users.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const inspectionProfiles = pgTable("inspection_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  name: varchar("name", { length: 80 }).notNull(),
+  samplingMethod: text("sampling_method").notNull(),
+  sampleSize: integer("sample_size").notNull(),
+  acceptanceDefects: integer("acceptance_defects").notNull().default(0),
+  appliesTo: varchar("applies_to", { length: 80 }),
+  riskLevel: varchar("risk_level", { length: 8 }).notNull().default("medium"),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const reconciliationHolds = pgTable("reconciliation_holds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  expectedGood: integer("expected_good").notNull(),
+  physicalCount: integer("physical_count").notNull(),
+  reasonCode: varchar("reason_code", { length: 48 }).notNull(),
+  explanation: text("explanation").notNull(),
+  evidence: jsonb("evidence").$type<string[]>().notNull().default([]),
+  raisedBy: uuid("raised_by").notNull().references(() => users.id),
+  status: varchar("status", { length: 12 }).$type<"open" | "accepted" | "rejected">().notNull().default("open"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id),
+  reviewNote: text("review_note"),
+  retiredUnitIds: uuid("retired_unit_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const qaInspections = pgTable("qa_inspections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  round: smallint("round").notNull(),
+  profileId: uuid("profile_id").references(() => inspectionProfiles.id),
+  outcome: varchar("outcome", { length: 8 }).$type<"pass" | "fail">().notNull(),
+  sampleSize: integer("sample_size").notNull(),
+  samplingMethod: text("sampling_method").notNull(),
+  defects: jsonb("defects").$type<{ category: string; count: number }[]>().notNull().default([]),
+  defectCount: integer("defect_count").notNull().default(0),
+  cameraChecked: integer("camera_checked").notNull().default(0),
+  cameraFailed: integer("camera_failed").notNull().default(0),
+  observations: text("observations"),
+  correctiveAction: text("corrective_action"),
+  evidence: jsonb("evidence").$type<string[]>().notNull().default([]),
+  inspectedBy: uuid("inspected_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const qaDecisions = pgTable("qa_decisions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  decision: varchar("decision", { length: 16 }).$type<"reject" | "rework" | "refuse_release" | "suspend" | "lift_suspension">().notNull(),
+  reasonCode: varchar("reason_code", { length: 48 }).notNull(),
+  note: text("note").notNull(),
+  decidedBy: uuid("decided_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const labelReplacements = pgTable("label_replacements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  printJobId: uuid("print_job_id").notNull().references(() => printJobs.id),
+  originalUnitId: uuid("original_unit_id").notNull().unique().references(() => units.id),
+  replacementUnitId: uuid("replacement_unit_id").notNull().unique().references(() => units.id),
+  reason: text("reason").notNull(),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const labelDestructions = pgTable("label_destructions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  unitId: uuid("unit_id").notNull().unique().references(() => units.id),
+  reason: text("reason").notNull(),
+  destroyedBy: uuid("destroyed_by").notNull().references(() => users.id),
+  witnessedBy: uuid("witnessed_by").references(() => users.id),
+  destroyedAt: timestamp("destroyed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const printRuns = pgTable("print_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  printJobId: uuid("print_job_id").notNull().references(() => printJobs.id),
+  runNo: smallint("run_no").notNull(),
+  startedBy: uuid("started_by").notNull().references(() => users.id),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  status: varchar("status", { length: 12 }).$type<"running" | "completed" | "interrupted" | "held">().notNull().default("running"),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  failureReason: text("failure_reason"),
+  lastConfirmedLabel: integer("last_confirmed_label"),
+  decision: varchar("decision", { length: 8 }).$type<"resume" | "cancel">(),
+  decisionNote: text("decision_note"),
+  decidedBy: uuid("decided_by").references(() => users.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+});
+
+export const cartonAggregationEvents = pgTable("carton_aggregation_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  cartonId: uuid("carton_id").notNull().references(() => cartons.id),
+  unitId: uuid("unit_id").references(() => units.id),
+  action: varchar("action", { length: 12 }).$type<"scan" | "move_in" | "move_out" | "seal" | "unseal">().notNull(),
+  reason: text("reason"),
+  actorId: uuid("actor_id").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const CUSTODY_KINDS = ["warehouse_receipt", "carton_verified", "dispatch_prepared", "shipment_created", "dispatched", "distributor_receipt", "retailer_receipt", "transfer", "return", "damaged"] as const;
+export type CustodyKind = (typeof CUSTODY_KINDS)[number];
+
+export const custodyEvents = pgTable("custody_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  batchId: uuid("batch_id").notNull().references(() => batches.id),
+  cartonId: uuid("carton_id").references(() => cartons.id),
+  unitId: uuid("unit_id").references(() => units.id),
+  kind: varchar("kind", { length: 24 }).$type<CustodyKind>().notNull(),
+  origin: text("origin"),
+  destination: text("destination"),
+  reference: varchar("reference", { length: 80 }),
+  documentRef: text("document_ref"),
+  custody: varchar("custody", { length: 12 }).$type<"confirmed" | "claimed">().notNull(),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const delegations = pgTable("delegations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  delegateUserId: uuid("delegate_user_id").notNull().references(() => users.id),
+  permissions: text("permissions").array().notNull(),
+  factoryId: uuid("factory_id").references(() => factories.id),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  reason: text("reason").notNull(),
+  authorisedBy: uuid("authorised_by").notNull().references(() => users.id),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedBy: uuid("revoked_by").references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const labelStockMovements = pgTable("label_stock_movements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  factoryId: uuid("factory_id").notNull().references(() => factories.id),
+  kind: varchar("kind", { length: 12 }).$type<"received" | "issued" | "returned" | "destroyed" | "adjusted">().notNull(),
+  quantity: integer("quantity").notNull(),
+  batchId: uuid("batch_id").references(() => batches.id),
+  reference: varchar("reference", { length: 80 }),
+  note: text("note"),
+  recordedBy: uuid("recorded_by").notNull().references(() => users.id),
+  witnessedBy: uuid("witnessed_by").references(() => users.id),
+  createdAt: createdAt(),
+});
+
+export const escalations = pgTable("escalations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  manufacturerId: uuid("manufacturer_id").notNull().references(() => manufacturers.id),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  resourceId: uuid("resource_id").notNull(),
+  level: smallint("level").notNull().default(1),
+  notifiedCount: integer("notified_count").notNull().default(0),
+  createdAt: createdAt(),
+});

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, lte } from "drizzle-orm";
 import { schema, type DbOrTx } from "@/db";
 import type { Actor, Grant, Membership, Permission } from "./authz";
 import { isPermissionKey } from "./permissions";
@@ -33,13 +33,26 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
     const active = rows.find((r) => r.manufacturerId === activeManufacturerId) ?? rows[0];
     // A tenant that has not passed onboarding review grants no operational access.
     if (active && active.kybStatus === "approved" && active.operationalStatus === "active") {
-      const [roles, grants, orgRole] = await Promise.all([
+      const now = new Date();
+      const [roles, grants, orgRole, delegationRows] = await Promise.all([
         db.select({ roleKey: schema.membershipRoles.roleKey }).from(schema.membershipRoles).where(eq(schema.membershipRoles.membershipId, active.id)),
         db
           .select({ type: schema.resourceGrants.resourceType, id: schema.resourceGrants.resourceId })
           .from(schema.resourceGrants)
           .where(eq(schema.resourceGrants.membershipId, active.id)),
         active.orgRoleId ? loadOrgRole(db, active.orgRoleId, active.manufacturerId) : Promise.resolve(null),
+        db
+          .select({ id: schema.delegations.id, permissions: schema.delegations.permissions, factoryId: schema.delegations.factoryId, expiresAt: schema.delegations.expiresAt })
+          .from(schema.delegations)
+          .where(
+            and(
+              eq(schema.delegations.delegateUserId, userId),
+              eq(schema.delegations.manufacturerId, active.manufacturerId),
+              isNull(schema.delegations.revokedAt),
+              lte(schema.delegations.startsAt, now),
+              gt(schema.delegations.expiresAt, now),
+            ),
+          ),
       ]);
       membership = {
         id: active.id,
@@ -49,6 +62,7 @@ export async function loadActor(db: DbOrTx, userId: string, activeManufacturerId
         roles: roles.map((r) => r.roleKey),
         grants: grants as Grant[],
         orgRole,
+        delegations: delegationRows.map((d) => ({ ...d, permissions: d.permissions.filter(isPermissionKey) as Permission[] })),
       };
     }
   }

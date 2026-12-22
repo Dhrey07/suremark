@@ -44,7 +44,7 @@ export function SiteFooter({ demoMode }: { demoMode: boolean }) {
               <BrandMark className="size-8" />
               <Wordmark className="text-[15px]" />
             </Link>
-            <p className="mt-5 text-[15px] leading-7 text-ink-soft">Product identity, authentication and traceability for manufacturers and the people who buy their products.</p>
+            <p className="mt-5 text-[15px] leading-7 text-ink-soft">Product identity, authentication and traceability.</p>
           </div>
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
             {columns.map((c) => (

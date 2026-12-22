@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type DbOrTx } from "@/db";
 import { decodeAndVerifyCuis, encodeCuisClaims, type IssuedCuisCredential } from "./cuis";
 import { kms, type CuisCredentialType } from "./kms";
@@ -26,6 +26,9 @@ async function ensureSigningKey(db: DbOrTx, type: CuisCredentialType, version: n
   const metadata = kms.cuisKeyMetadata().find((key) => key.version === version);
   if (!metadata) throw new Error(`CUIS signing key v${version} is not available`);
   const status = metadata.status === "verify_only" ? "retired" : metadata.status;
+  // Serialize first-time registration: concurrent issuance could otherwise race on the second
+  // unique index (algorithm, purpose, version), which the upsert target does not cover.
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${"signing-key:" + identifier}))`);
   await db
     .insert(schema.signingKeys)
     .values({

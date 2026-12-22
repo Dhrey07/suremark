@@ -92,6 +92,13 @@
       "when": 1795480000000,
       "tag": "0012_demo_request_details",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0013_workflow_hardening",
+      "breakpoints": true
     }
   ]
 }

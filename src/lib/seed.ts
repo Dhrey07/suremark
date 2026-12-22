@@ -12,6 +12,7 @@ import {
   finishPrintJob,
   getPrintLabels,
   reconcileBatch,
+  recordInspection,
   releaseBatch,
   requestAllocation,
   runLineSimulation,
@@ -171,7 +172,7 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
   await member(okl.id, await user("kunle.ajayi@okanlife.demo", "Kunle Ajayi", "Internal Auditor", "manufacturer"), ["auditor"], ["org"]);
   await member(okl.id, await user("manufacturer.owner@demo.test", "Demo Manufacturer Owner", "Organization Owner", "manufacturer", "DemoManufacturer2026!"), ["owner"], ["org"]);
   await member(okl.id, await user("production.manager@demo.test", "Demo Production Manager", "Production Manager", "manufacturer", "DemoProduction2026!"), ["production_manager"], ikejaAndAgbara);
-  await member(okl.id, await user("qa.officer@demo.test", "Demo QA Officer", "Quality Assurance Officer", "manufacturer", "DemoQuality2026!"), ["qa_officer"], ikejaAndAgbara);
+  const qaDemo = await member(okl.id, await user("qa.officer@demo.test", "Demo QA Officer", "Quality Assurance Officer", "manufacturer", "DemoQuality2026!"), ["qa_officer"], ikejaAndAgbara);
   await member(okl.id, await user("line.operator@demo.test", "Demo Line Operator", "Production Line Operator", "manufacturer", "DemoOperator2026!"), ["line_operator"], [{ line: l1.id }]);
   log("Okanlife organisation, sites, products and team created");
 
@@ -205,6 +206,7 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
   ]);
   const sfbOp = await member(sfb.id, await user("peter.okon@savannahfoods.demo", "Peter Okon", "Line Operator", "manufacturer"), ["line_operator"], [{ line: k1.id }]);
   const sfbQa = await member(sfb.id, await user("zainab.lawal@savannahfoods.demo", "Zainab Lawal", "QA Officer", "manufacturer"), ["qa_officer"], [{ factory: kano.id }]);
+  const sfbQaRelease = await member(sfb.id, await user("halima.yusuf@savannahfoods.demo", "Halima Yusuf", "QA Release Officer", "manufacturer"), ["qa_officer"], [{ factory: kano.id }]);
 
   // ---------- pending applicant
   const [rcl] = await db
@@ -218,7 +220,7 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
 
   // ---------- production history
   async function produce(o: {
-    actors: { pm: Actor; fm: Actor; op: Actor; qa: Actor };
+    actors: { pm: Actor; fm: Actor; op: Actor; qa: Actor; release: Actor };
     productId: string;
     lineId: string;
     lot: string;
@@ -244,8 +246,10 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
     const labels = await getPrintLabels(o.actors.op, res.printJobId);
     const sim = await runLineSimulation(o.actors.op, res.printJobId, randomUUID(), { smudged: o.smudged, holdBack: o.holdBack });
     await finishPrintJob(o.actors.op, res.printJobId);
-    await reconcileBatch(o.actors.pm, batch.id, sim.printed, "Counts confirmed against line counter");
-    await releaseBatch(o.actors.qa, batch.id, true, "Retained samples inspected; label print quality and data conform");
+    // Segregation of duties: QA reconciles and inspects; a second QA officer releases.
+    await reconcileBatch(o.actors.qa, batch.id, sim.printed, "Counts confirmed against line counter");
+    await recordInspection(o.actors.qa, batch.id, { outcome: "pass", sampleSize: Math.min(50, sim.printed), samplingMethod: "Random retained samples across the run", observations: "Label print quality and data conform" });
+    await releaseBatch(o.actors.release, batch.id, true, "Inspection record reviewed; batch conforms");
     const at = new Date(`${o.releasedOn}T15:00:00+01:00`);
     const createdAt = new Date(`${o.mfg}T08:00:00+01:00`);
     await db.update(schema.batches).set({ createdAt, releasedAt: at }).where(eq(schema.batches.id, batch.id));
@@ -258,12 +262,12 @@ export async function seedDemo(password: string, log: (m: string) => void = () =
     return { batch, labels };
   }
 
-  const oklActors = (op: Actor) => ({ pm, fm, op, qa });
+  const oklActors = (op: Actor) => ({ pm, fm, op, qa, release: qaDemo });
   const alu = await produce({ actors: oklActors(opIkeja), productId: prod.ALU.id, lineId: l1.id, lot: "ALU-2609-0187", mfg: "2026-09-14", exp: "2028-08-31", quantity: 1200, smudged: 9, holdBack: 6, releasedOn: "2026-09-18" });
   const pcm = await produce({ actors: oklActors(opIkeja), productId: prod.PCM.id, lineId: l1.id, lot: "PCM-2609-0412", mfg: "2026-09-22", exp: "2029-08-31", quantity: 1500, smudged: 11, holdBack: 4, releasedOn: "2026-09-25" });
   const amx = await produce({ actors: oklActors(opAgbara), productId: prod.AMX.id, lineId: a1.id, lot: "AMX-2608-0093", mfg: "2026-08-18", exp: "2028-07-31", quantity: 800, smudged: 5, holdBack: 3, releasedOn: "2026-08-22" });
   const ors = await produce({ actors: oklActors(opAgbara), productId: prod.ORS.id, lineId: a2.id, lot: "ORS-2510-0021", mfg: "2025-10-06", exp: "2027-10-01", quantity: 300, smudged: 2, holdBack: 0, releasedOn: "2025-10-09" });
-  const twb = await produce({ actors: { pm: sfbPm, fm: sfbFm, op: sfbOp, qa: sfbQa }, productId: sfbProducts[0].id, lineId: k1.id, lot: "TWB-2610-0310", mfg: "2026-10-02", exp: "2027-10-01", quantity: 2000, smudged: 14, holdBack: 10, releasedOn: "2026-10-04" });
+  const twb = await produce({ actors: { pm: sfbPm, fm: sfbFm, op: sfbOp, qa: sfbQa, release: sfbQaRelease }, productId: sfbProducts[0].id, lineId: k1.id, lot: "TWB-2610-0310", mfg: "2026-10-02", exp: "2027-10-01", quantity: 2000, smudged: 14, holdBack: 10, releasedOn: "2026-10-04" });
 
   // The ORS batch was released a year ago and has since passed its expiry date.
   await db.update(schema.batches).set({ expiryDate: "2026-10-01" }).where(eq(schema.batches.id, ors.batch.id));
