@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { IdentityEventsDiagram, PlatformArchitectureDiagram, ProductHierarchyDiagram, VerificationFlowDiagram } from "@/components/illustrations/diagrams";
+import { IdentityEventsDiagram, PlatformArchitectureDiagram, VerificationFlowDiagram } from "@/components/illustrations/diagrams";
+import { OriginArt } from "@/components/illustrations/story";
 import { Reveal } from "@/components/marketing/reveal";
-import { Body, Container, DemoBand, H2, H3, Kicker, Lead, PageIntro, PrimaryLink, Section, SplitRow } from "@/components/site/ui";
+import { Body, Container, DemoBand, H2, Kicker, Lead, NumberedList, PageIntro, PrimaryLink, Section, SplitRow } from "@/components/site/ui";
 
 export const metadata: Metadata = { title: "Technology", description: "The foundations of Suremark explained for business and technical teams: identities, secure QR credentials, serialization, verification, integration, event records, access control and auditability." };
 
@@ -24,6 +25,7 @@ export default function TechnologyPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Technology" }]}
         kicker="Technology"
         title="The foundations of a verifiable product identity."
+        short="Built so a genuine result cannot be faked and every decision can be explained."
         lead="Suremark is built so that a genuine result cannot be faked and every decision can be explained. This page describes how, at a level that is useful to business and technical teams alike."
         actions={<PrimaryLink href="/book-a-demo">Discuss your integration</PrimaryLink>}
       />
@@ -32,34 +34,24 @@ export default function TechnologyPage() {
           <Reveal className="max-w-2xl">
             <Kicker>Architecture</Kicker>
             <H2 className="mt-4">Three parts, one source of truth.</H2>
-            <Lead className="mt-5">Manufacturers manage products and production in their workspace. The identity platform issues and governs identities. Verification channels and dashboards consume the results.</Lead>
+            <Lead className="mt-5 hidden lg:block">Manufacturers manage products and production in their workspace. The identity platform issues and governs identities. Verification channels and dashboards consume the results.</Lead>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><PlatformArchitectureDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><PlatformArchitectureDiagram /></Reveal>
         </Container>
       </Section>
-      <Section tone="sand">
+      <Section tone="sand" className="lg:hidden">
         <Container>
           <Reveal className="max-w-2xl">
-            <Kicker>Product and batch relationships</Kicker>
+            <Kicker>Product origin</Kicker>
             <H2 className="mt-4">Context travels with every identity.</H2>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><ProductHierarchyDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><div className="mx-auto max-w-md"><OriginArt /></div></Reveal>
         </Container>
       </Section>
-      <Section tone="white">
+      <Section tone="white" className="border-line lg:border-t">
         <Container>
           <SplitRow kicker="Foundations" title="How Suremark is built.">
-            <ol className="divide-y divide-line border-y border-line">
-              {TOPICS.map((t, i) => (
-                <li key={t.title} className="grid gap-2 py-6 sm:grid-cols-[3rem_1fr] sm:gap-6">
-                  <span className="font-mono text-[13px] text-navy-400">{String(i + 1).padStart(2, "0")}</span>
-                  <div>
-                    <H3>{t.title}</H3>
-                    <Body className="mt-2">{t.body}</Body>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <NumberedList items={TOPICS} wide />
           </SplitRow>
         </Container>
       </Section>
@@ -69,7 +61,7 @@ export default function TechnologyPage() {
             <Kicker>Verification flow</Kicker>
             <H2 className="mt-4">What happens when a product is checked.</H2>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><VerificationFlowDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><VerificationFlowDiagram /></Reveal>
         </Container>
       </Section>
       <Section tone="white" border>
@@ -78,7 +70,7 @@ export default function TechnologyPage() {
             <Kicker>Event records</Kicker>
             <H2 className="mt-4">A lifecycle you can reconstruct.</H2>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><IdentityEventsDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><IdentityEventsDiagram /></Reveal>
           <Body className="mt-12 max-w-2xl text-[1.02rem]">Suremark does not claim certifications or compliance with specific standards on your behalf. If your products are subject to particular regulatory requirements, we will discuss them with you directly.</Body>
         </Container>
       </Section>

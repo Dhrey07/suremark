@@ -25,11 +25,14 @@ export function SiteHeader() {
   const [mobile, setMobile] = useState(false);
   const [section, setSection] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => (setScrolled(window.scrollY > 8), setPastHero(window.scrollY > 420));
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -50,9 +53,30 @@ export function SiteHeader() {
     };
   }, []);
   useEffect(() => {
-    document.body.style.overflow = mobile ? "hidden" : "";
+    if (!mobile) return;
+    document.body.style.overflow = "hidden";
+    const button = toggle.current;
+    panel.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    // Keep keyboard focus inside the open menu (the toggle stays reachable to close it).
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !panel.current || !button) return;
+      const stops = [button, ...panel.current.querySelectorAll<HTMLElement>("a, button")];
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? at - 1 : at + 1;
+      if (at === -1 || next < 0 || next >= stops.length) {
+        e.preventDefault();
+        stops[e.shiftKey ? stops.length - 1 : 0].focus();
+      }
+    };
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setMobile(false);
+    document.addEventListener("keydown", trap);
+    wide.addEventListener("change", onWide);
     return () => {
       document.body.style.overflow = "";
+      document.removeEventListener("keydown", trap);
+      wide.removeEventListener("change", onWide);
+      if (panel.current?.contains(document.activeElement) || document.activeElement === document.body) button?.focus({ preventScroll: true });
     };
   }, [mobile]);
 
@@ -62,7 +86,7 @@ export function SiteHeader() {
 
   return (
     <>
-    <header className={cx("fixed inset-x-0 top-0 z-50 border-b bg-paper/92 backdrop-blur-md transition-colors duration-300", scrolled || open ? "border-line" : "border-transparent")}>
+    <header className={cx("fixed inset-x-0 top-0 z-50 border-b bg-paper/92 backdrop-blur-md transition-colors duration-300", scrolled || open || mobile ? "border-line" : "border-transparent")}>
       <div ref={ref} className="mx-auto flex h-[4.25rem] max-w-[76rem] items-center gap-6 px-5 sm:px-8 xl:gap-8">
         <Link href="/" aria-label="Suremark home" className="flex shrink-0 items-center gap-2.5">
           <BrandMark className="size-8" />
@@ -122,57 +146,65 @@ export function SiteHeader() {
           <Link href="/book-a-demo" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-md bg-navy-900 px-4 text-[15px] font-medium text-white transition-colors hover:bg-navy-700">Book a demo</Link>
         </div>
 
-        <button type="button" onClick={() => setMobile((v) => !v)} className="-mr-2 ml-auto flex size-11 items-center justify-center rounded-md text-navy-900 lg:hidden" aria-expanded={mobile} aria-controls="mobile-menu" aria-label={mobile ? "Close menu" : "Open menu"}>
+        {path !== "/book-a-demo" && (
+          <Link
+            href="/book-a-demo"
+            tabIndex={pastHero && !mobile ? undefined : -1}
+            aria-hidden={pastHero && !mobile ? undefined : true}
+            className={cx("-my-1 -mr-3 ml-auto inline-flex min-h-11 items-center whitespace-nowrap rounded-md bg-navy-900 px-4 text-[14.5px] font-medium text-white transition-opacity duration-300 lg:hidden", pastHero && !mobile ? "opacity-100" : "pointer-events-none opacity-0")}
+          >
+            Book a demo
+          </Link>
+        )}
+        <button ref={toggle} type="button" onClick={() => setMobile((v) => !v)} className={cx("-mr-2 flex size-11 items-center justify-center rounded-md text-navy-900 lg:hidden", path === "/book-a-demo" && "ml-auto")} aria-expanded={mobile} aria-controls="mobile-menu" aria-label={mobile ? "Close menu" : "Open menu"}>
           <Icon name={mobile ? "close" : "menu"} className="size-6" />
         </button>
       </div>
     </header>
 
       {mobile && (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-[4.25rem] z-50 flex animate-fade-in flex-col border-t border-line bg-paper lg:hidden">
-          <nav aria-label="Mobile" className="flex-1 overflow-y-auto overscroll-contain">
-            <ul className="mx-auto max-w-lg divide-y divide-line px-5 pb-6 pt-1">
-              {ITEMS.map((item) => {
-                const expanded = section === item.label;
-                return (
-                  <li key={item.label}>
-                    {item.menu ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setSection(expanded ? null : item.label)}
-                          aria-expanded={expanded}
-                          aria-controls={`mobile-${item.label}`}
-                          className={cx("flex min-h-14 w-full items-center justify-between text-left text-lg", active(item.href) ? "text-navy-900" : "text-ink-soft")}
-                        >
-                          {item.label}
-                          <Icon name="chevronDown" className={cx("size-5 text-navy-400 transition-transform duration-200", expanded && "rotate-180")} />
-                        </button>
-                        {expanded && (
-                          <ul id={`mobile-${item.label}`} className="mb-3 grid animate-fade-in border-l border-line pl-4">
-                            {item.overview && (
-                              <li><Link onClick={() => setMobile(false)} href={item.overview.href} className="flex min-h-11 items-center text-[15px] text-navy-900">{item.overview.label}</Link></li>
-                            )}
-                            {item.menu.map((m) => (
-                              <li key={m.href}>
-                                <Link onClick={() => setMobile(false)} href={m.href} aria-current={path === m.href ? "page" : undefined} className={cx("flex min-h-11 items-center text-[15px]", path === m.href ? "text-navy-900" : "text-ink-soft")}>{m.label}</Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </>
-                    ) : (
-                      <Link onClick={() => setMobile(false)} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={cx("flex min-h-14 items-center text-lg", active(item.href) ? "text-navy-900" : "text-ink-soft")}>{item.label}</Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <div className="border-t border-line bg-paper px-5 pb-safe pt-4">
-            <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 pb-4">
-              <Link onClick={() => setMobile(false)} href="/sign-in" className="flex min-h-12 items-center justify-center rounded-md font-medium text-navy-900 ring-1 ring-inset ring-line-strong">Sign in</Link>
-              <Link onClick={() => setMobile(false)} href="/book-a-demo" className="flex min-h-12 items-center justify-center rounded-md bg-navy-900 font-medium text-white">Book a demo</Link>
+        <div className="fixed inset-0 top-[4.25rem] z-40 lg:hidden">
+          <button type="button" tabIndex={-1} aria-hidden onClick={() => setMobile(false)} className="absolute inset-0 animate-fade-in bg-navy-950/40" />
+          <div id="mobile-menu" ref={panel} className="relative flex max-h-full animate-[menu-drop_0.28s_var(--ease-out-soft)_both] flex-col rounded-b-2xl bg-paper shadow-float">
+            <nav aria-label="Mobile" className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 pt-2 sm:px-8">
+              <ul>
+                {ITEMS.map((item) => {
+                  const expanded = section === item.label;
+                  const row = cx("flex min-h-12 w-full items-center gap-3 text-left text-[17px]", active(item.href) ? "font-medium text-navy-900" : "text-navy-800");
+                  return (
+                    <li key={item.label}>
+                      {item.menu ? (
+                        <>
+                          <button type="button" onClick={() => setSection(expanded ? null : item.label)} aria-expanded={expanded} aria-controls={`mobile-${item.label}`} className={row}>
+                            {item.label}
+                            <Icon name="chevronDown" className={cx("ml-auto size-5 text-navy-400 transition-transform duration-200", expanded && "rotate-180")} />
+                          </button>
+                          {expanded && (
+                            <ul id={`mobile-${item.label}`} className="mb-2 grid animate-fade-in rounded-xl bg-white px-4 py-1.5 sm:grid-cols-2">
+                              {[...(item.overview ? [item.overview] : []), ...item.menu].map((m) => (
+                                <li key={m.href}>
+                                  <Link onClick={() => setMobile(false)} href={m.href} aria-current={path === m.href ? "page" : undefined} className={cx("flex min-h-11 items-center text-[15.5px]", path === m.href ? "font-medium text-navy-900" : "text-ink-soft")}>{m.label}</Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
+                      ) : (
+                        <Link onClick={() => setMobile(false)} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={row}>{item.label}</Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <Link onClick={() => setMobile(false)} href="/verify" className="mt-2 flex min-h-12 items-center gap-3 border-t border-line pt-2 text-[15.5px] text-ink-soft">
+                <Icon name="scan" className="size-5 text-signal-600" strokeWidth={1.5} /> Verify a product
+              </Link>
+            </nav>
+            <div className="border-t border-line px-5 pb-safe pt-4 sm:px-8">
+              <div className="grid grid-cols-2 gap-3 pb-4">
+                <Link onClick={() => setMobile(false)} href="/sign-in" className="flex min-h-12 items-center justify-center rounded-md font-medium text-navy-900 ring-1 ring-inset ring-line-strong">Sign in</Link>
+                <Link onClick={() => setMobile(false)} href="/book-a-demo" className="flex min-h-12 items-center justify-center rounded-md bg-navy-900 font-medium text-white">Book a demo</Link>
+              </div>
             </div>
           </div>
         </div>

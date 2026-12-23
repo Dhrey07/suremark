@@ -37,7 +37,7 @@ export function Logo({ href = "/", subtitle, inverse = false }: { href?: string;
 
 export function PrototypeNotice({ inverse = false }: { inverse?: boolean }) {
   return (
-    <p className={cx("text-xs leading-5", inverse ? "text-navy-300" : "text-navy-400")}>
+    <p className={cx("text-xs leading-5", inverse ? "text-navy-300" : "text-navy-500")}>
       Pitch prototype. All companies, people, products and registration numbers shown are fictional. This is not an official regulatory service.
     </p>
   );

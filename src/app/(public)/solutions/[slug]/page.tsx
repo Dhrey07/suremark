@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Scene } from "@/components/illustrations/scenes";
+import { CAPABILITY_ART } from "@/components/illustrations/story";
 import { Reveal } from "@/components/marketing/reveal";
 import { ArrowLink, Body, CheckList, Container, DemoBand, H2, H3, Kicker, NumberedList, PageIntro, PrimaryLink, Section, SecondaryLink } from "@/components/site/ui";
 import { SOLUTIONS } from "@/content/site";
@@ -18,6 +19,7 @@ export default async function SolutionPage({ params }: Props) {
   const { slug } = await params;
   const s = SOLUTIONS.find((x) => x.slug === slug);
   if (!s) notFound();
+  const Art = CAPABILITY_ART[s.slug];
   const others = SOLUTIONS.filter((x) => x.slug !== s.slug).slice(0, 3);
   return (
     <>
@@ -25,6 +27,8 @@ export default async function SolutionPage({ params }: Props) {
         crumbs={[{ href: "/", label: "Home" }, { href: "/solutions", label: "Solutions" }, { label: s.name }]}
         kicker={s.name}
         title={s.headline}
+        short={s.short}
+        phoneVisual={Art && <div className="overflow-hidden rounded-2xl border border-line bg-white p-4"><Art /></div>}
         lead={s.intro}
         actions={<><PrimaryLink href="/book-a-demo">Book a demo</PrimaryLink><SecondaryLink href="/platform">See the platform</SecondaryLink></>}
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name={s.scene} className="h-auto w-full" /></div>}

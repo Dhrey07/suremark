@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "@/components/icons";
 import { cx } from "@/components/ui";
+import { ConnectArt } from "./story";
 
 /**
  * Explanatory diagrams in fine-line style. Built from HTML so text stays legible and the
@@ -31,37 +32,6 @@ function Connector({ vertical = false }: { vertical?: boolean }) {
     <div className="flex items-center justify-center py-2 lg:px-1 lg:py-0" aria-hidden>
       <span className="h-6 w-px bg-line-strong lg:h-px lg:w-8" />
     </div>
-  );
-}
-
-/** Product family → variant → batch → cartons → units. */
-export function ProductHierarchyDiagram() {
-  return (
-    <figure className="w-full">
-      <div className="flex flex-col lg:flex-row lg:items-center">
-        <Node className="lg:flex-1" icon="layersStack" title="Product family" sub="A brand's group of related products" />
-        <Connector />
-        <Node className="lg:flex-1" icon="product" title="Product variant" sub="Sellable item with a permanent product code" />
-        <Connector />
-        <Node className="lg:flex-1" icon="layers" title="Batch" sub="One production run, dates and packaging snapshot" tone="navy" />
-        <Connector />
-        <Node className="lg:flex-1" icon="layersStack" title="Cartons" sub="Logistics identities for packed goods" />
-        <Connector />
-        <div className="rounded-lg border border-line-strong bg-white px-4 py-3.5 lg:flex-1">
-          <div className="flex items-start gap-3">
-            <Icon name="qr" className="mt-0.5 size-[18px] shrink-0 text-navy-400" strokeWidth={1.4} />
-            <div>
-              <div className="text-[15px] text-navy-900">Units</div>
-              <div className="mt-0.5 text-[13px] leading-5 text-ink-soft">One identity per physical unit</div>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-8 gap-1" aria-hidden>
-            {Array.from({ length: 24 }).map((_, i) => <span key={i} className={cx("aspect-square rounded-[2px]", i === 9 ? "bg-signal-500" : "bg-navy-200")} />)}
-          </div>
-        </div>
-      </div>
-      <figcaption className="mt-4 text-[13px] text-ink-soft">Every unit identity knows its carton, its batch, its product and the manufacturer that issued it.</figcaption>
-    </figure>
   );
 }
 
@@ -113,7 +83,9 @@ export function PlatformArchitectureDiagram() {
     </div>
   );
   return (
-    <figure className="w-full">
+    <>
+    <div className="mx-auto max-w-md lg:hidden"><ConnectArt /></div>
+    <figure className="hidden w-full lg:block">
       <div className="grid gap-4 lg:grid-cols-[1fr_auto_1.15fr_auto_1fr] lg:items-stretch">
         {col("Manufacturer workspace", [{ t: "Products and packaging", i: "product" }, { t: "Batches and approvals", i: "layers" }, { t: "Printing and release", i: "printer" }, { t: "People and roles", i: "users" }])}
         <div className="hidden items-center lg:flex" aria-hidden><span className="h-px w-8 bg-line-strong" /></div>
@@ -123,6 +95,7 @@ export function PlatformArchitectureDiagram() {
       </div>
       <figcaption className="mt-4 text-[13px] text-ink-soft">Identities are issued and verified inside the platform. Workspaces and consumers receive only the result they are entitled to.</figcaption>
     </figure>
+    </>
   );
 }
 

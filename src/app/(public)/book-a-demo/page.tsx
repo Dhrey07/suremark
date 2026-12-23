@@ -17,15 +17,19 @@ const STEPS = [
 
 export default function BookADemoPage() {
   return (
-    <section className="bg-paper pb-24 pt-12 sm:pt-16">
+    <section className="bg-paper pb-14 pt-6 sm:pb-24 sm:pt-16">
       <Container>
         <Breadcrumbs items={[{ href: "/", label: "Home" }, { label: "Book a demo" }]} />
-        <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div className="grid gap-x-20 gap-y-7 lg:grid-cols-[0.85fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-y-0">
           <div>
             <Kicker>Book a demo</Kicker>
             <H1 className="mt-5">Let&apos;s talk about your products.</H1>
-            <Lead className="mt-6">Suremark is available to verified organizations by invitation. Tell us a little about your organization and what you want to achieve, and we will arrange a demo.</Lead>
-            <ol className="mt-12 divide-y divide-line border-y border-line">
+            <p className="mt-4 text-[17px] leading-7 text-ink-soft lg:hidden">Tell us what you make. We will show you how it fits.</p>
+            <Lead className="mt-6 hidden lg:block">Suremark is available to verified organizations by invitation. Tell us a little about your organization and what you want to achieve, and we will arrange a demo.</Lead>
+          </div>
+          <div className="max-lg:order-3">
+            <h2 className="mb-4 text-[1.35rem] font-light tracking-[-0.02em] text-navy-900 lg:sr-only">What happens next</h2>
+            <ol className="divide-y divide-line border-y border-line lg:mt-12">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="grid grid-cols-[2.5rem_1fr] gap-4 py-5">
                   <span className="font-mono text-[13px] text-navy-400">{String(i + 1).padStart(2, "0")}</span>
@@ -38,7 +42,7 @@ export default function BookADemoPage() {
             </ol>
             <p className="mt-6 text-[13.5px] leading-6 text-ink-soft">Already a Suremark customer? Sign in with your company account, or ask your administrator for an invitation.</p>
           </div>
-          <div className="rounded-xl border border-line bg-white p-6 sm:p-9">
+          <div className="rounded-xl border border-line bg-white p-5 sm:p-9 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <ActionForm action={submitDemoRequestAction} resetOnSuccess className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name"><input name="name" required minLength={2} maxLength={140} autoComplete="name" className={inputClass} /></Field>
               <Field label="Work email"><input name="email" type="email" required maxLength={254} autoComplete="email" className={inputClass} placeholder="name@yourcompany.com" /></Field>

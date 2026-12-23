@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
+import { ClosingArt } from "@/components/illustrations/story";
 import { Reveal } from "@/components/marketing/reveal";
 import { cx } from "@/components/ui";
 
@@ -19,7 +20,7 @@ const BANDS = {
 
 export function Section({ children, tone = "paper", className, id, border = false }: { children: ReactNode; tone?: keyof typeof BANDS; className?: string; id?: string; border?: boolean }) {
   return (
-    <section id={id} className={cx(BANDS[tone], "py-20 sm:py-24 lg:py-28", border && "border-t border-line", className)}>
+    <section id={id} className={cx(BANDS[tone], "py-14 sm:py-24 lg:py-28", border && "border-t border-line", className)}>
       {children}
     </section>
   );
@@ -102,7 +103,7 @@ export function ArrowLink({ href, children, dark = false, className }: { href: s
 
 export function Breadcrumbs({ items }: { items: { href?: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-8">
+    <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
       <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
         {items.map((it, i) => (
           <li key={it.label} className="flex items-center gap-1.5">
@@ -116,19 +117,21 @@ export function Breadcrumbs({ items }: { items: { href?: string; label: string }
 }
 
 /** Opening block for inner pages: breadcrumb, label, heading, lead and an optional visual. */
-export function PageIntro({ crumbs, kicker, title, lead, actions, visual }: { crumbs?: { href?: string; label: string }[]; kicker?: string; title: ReactNode; lead?: ReactNode; actions?: ReactNode; visual?: ReactNode }) {
+export function PageIntro({ crumbs, kicker, title, lead, short, actions, visual, phoneVisual }: { crumbs?: { href?: string; label: string }[]; kicker?: string; title: ReactNode; lead?: ReactNode; /** One-line version of the lead for phones. */ short?: ReactNode; actions?: ReactNode; visual?: ReactNode; /** Product illustration shown instead of `visual` below lg. */ phoneVisual?: ReactNode }) {
   return (
-    <section className="border-b border-line bg-paper pb-16 pt-12 sm:pb-20 sm:pt-16">
+    <section className="border-b border-line bg-paper pb-10 pt-6 sm:pb-20 sm:pt-16">
       <Container>
         {crumbs && <Breadcrumbs items={crumbs} />}
-        <div className={cx("grid gap-12", visual ? "lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16" : null)}>
+        <div className={cx("grid gap-8 sm:gap-12", visual ? "lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16" : null)}>
           <div className="animate-fade-up">
             {kicker && <Kicker>{kicker}</Kicker>}
             <H1 className={kicker ? "mt-5" : undefined}>{title}</H1>
-            {lead && <Lead className="mt-6">{lead}</Lead>}
-            {actions && <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap [&>a]:justify-center">{actions}</div>}
+            {short && <p className="mt-4 text-[17px] leading-7 text-ink-soft lg:hidden">{short}</p>}
+            {lead && <Lead className={cx("mt-6", short ? "hidden lg:block" : undefined)}>{lead}</Lead>}
+            {actions && <div className="mt-6 grid gap-3 sm:mt-9 sm:flex sm:flex-wrap [&>a]:justify-center">{actions}</div>}
           </div>
-          {visual && <div className="animate-fade-in">{visual}</div>}
+          {phoneVisual && <div className="mx-auto w-full max-w-md animate-fade-in lg:hidden">{phoneVisual}</div>}
+          {visual && <div className={cx("animate-fade-in", phoneVisual ? "hidden lg:block" : undefined)}>{visual}</div>}
         </div>
       </Container>
     </section>
@@ -149,20 +152,40 @@ export function SplitRow({ title, kicker, children, aside }: { title: ReactNode;
   );
 }
 
-/** Numbered editorial list with hairline dividers (used instead of card grids). */
-export function NumberedList({ items }: { items: { title: string; body: string }[] }) {
+/** Expandable list for phones: titles first, detail on demand. Works without JS. */
+export function TopicDisclosure({ items, className }: { items: { title: string; body: string }[]; className?: string }) {
   return (
-    <ol className="divide-y divide-line border-y border-line">
-      {items.map((it, i) => (
-        <li key={it.title} className="grid gap-2 py-6 sm:grid-cols-[3.5rem_1fr] sm:gap-6">
-          <span className="font-mono text-[13px] text-navy-400">{String(i + 1).padStart(2, "0")}</span>
-          <div>
-            <H3>{it.title}</H3>
-            <Body className="mt-2 max-w-2xl">{it.body}</Body>
-          </div>
-        </li>
+    <div className={cx("divide-y divide-line border-y border-line", className)}>
+      {items.map((it) => (
+        <details key={it.title} className="group">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] leading-snug tracking-[-0.01em] text-navy-900 [&::-webkit-details-marker]:hidden">
+            {it.title}
+            <Icon name="chevronDown" className="size-4 shrink-0 text-navy-400 transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+          <Body className="pb-5 pr-6">{it.body}</Body>
+        </details>
       ))}
-    </ol>
+    </div>
+  );
+}
+
+/** Numbered editorial list with hairline dividers (used instead of card grids). */
+export function NumberedList({ items, wide = false }: { items: { title: string; body: string }[]; wide?: boolean }) {
+  return (
+    <>
+      <TopicDisclosure items={items} className="sm:hidden" />
+      <ol className="hidden divide-y divide-line border-y border-line sm:block">
+        {items.map((it, i) => (
+          <li key={it.title} className={cx("grid gap-6 py-6", wide ? "grid-cols-[3rem_1fr]" : "grid-cols-[3.5rem_1fr]")}>
+            <span className="font-mono text-[13px] text-navy-400">{String(i + 1).padStart(2, "0")}</span>
+            <div>
+              <H3>{it.title}</H3>
+              <Body className={cx("mt-2", !wide && "max-w-2xl")}>{it.body}</Body>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -182,11 +205,12 @@ export function CheckList({ items, dark = false }: { items: string[]; dark?: boo
 /** Closing call to action used across pages. */
 export function DemoBand({ title = "See how Suremark fits your products and your supply chain.", body = "We will walk you through it using your own products." }: { title?: string; body?: string }) {
   return (
-    <section className="bg-navy-900 py-20 text-white sm:py-24">
-      <Container className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+    <section className="bg-navy-900 py-14 text-white sm:py-24">
+      <Container className="grid gap-7 lg:gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
         <Reveal>
+          <ClosingArt className="mb-8 block h-auto w-full max-w-md lg:hidden" />
           <H2 dark className="max-w-2xl">{title}</H2>
-          <Lead dark className="mt-5">{body}</Lead>
+          <Lead dark className="mt-3 lg:mt-5">{body}</Lead>
         </Reveal>
         <Reveal delay={80} className="grid gap-3 sm:flex sm:flex-wrap lg:justify-end [&>a]:justify-center">
           <PrimaryLink href="/book-a-demo" dark>Book a demo</PrimaryLink>

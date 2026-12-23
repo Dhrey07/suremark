@@ -18,14 +18,15 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
         crumbs={[{ href: "/", label: "Home" }, { label: "Resources" }]}
         kicker="Resource centre"
         title="Guides to product identity and trust."
+        short="Short, practical reads from the Suremark team."
         lead="Practical explanations of how authentication, serialization and traceability work, written by the Suremark team. No jargon for its own sake, and no invented numbers."
       />
       <Section tone="white">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[15rem_1fr] lg:gap-16">
-            <aside>
+            <aside className="min-w-0">
               <div className="text-sm text-navy-900">Topics</div>
-              <ul className="mt-4 flex flex-wrap gap-2 lg:flex-col lg:gap-0.5">
+              <ul className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-4 lg:flex-col lg:gap-0.5 lg:px-0 [&_a]:whitespace-nowrap lg:[&_a]:whitespace-normal max-lg:[&_a]:flex max-lg:[&_a]:min-h-11 max-lg:[&_a]:items-center max-lg:[&_a]:ring-1 max-lg:[&_a]:ring-inset max-lg:[&_a]:ring-line">
                 <li><Link href="/resources" className={cx("block rounded-md px-3 py-2 text-[14.5px] transition-colors", !active ? "bg-paper text-navy-900" : "text-ink-soft hover:text-navy-900")}>All guides</Link></li>
                 {ARTICLE_CATEGORIES.map((c) => (
                   <li key={c}>
@@ -33,7 +34,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
                   </li>
                 ))}
               </ul>
-              <div className="mt-10 border-t border-line pt-6">
+              <div className="mt-10 hidden border-t border-line pt-6 lg:block">
                 <div className="text-sm text-navy-900">For buyers</div>
                 <ul className="mt-3 space-y-2 text-[14.5px]">
                   <li><Link href="/verify" className="text-ink-soft hover:text-navy-900">Verify a product</Link></li>

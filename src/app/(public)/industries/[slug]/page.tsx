@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VerificationFlowDiagram } from "@/components/illustrations/diagrams";
 import { Scene } from "@/components/illustrations/scenes";
+import { IndustryArt } from "@/components/illustrations/story";
 import { Reveal } from "@/components/marketing/reveal";
-import { ArrowLink, Body, CheckList, Container, DemoBand, H2, H3, Kicker, Lead, PageIntro, PrimaryLink, Section, SecondaryLink } from "@/components/site/ui";
+import { ArrowLink, Body, CheckList, Container, DemoBand, H2, H3, Kicker, Lead, PageIntro, PrimaryLink, Section, SecondaryLink, TopicDisclosure } from "@/components/site/ui";
 import { INDUSTRIES, SOLUTIONS } from "@/content/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -26,6 +27,8 @@ export default async function IndustryPage({ params }: Props) {
         crumbs={[{ href: "/", label: "Home" }, { href: "/industries", label: "Industries" }, { label: ind.name }]}
         kicker={ind.name}
         title={ind.headline}
+        short={ind.short}
+        phoneVisual={<div className="overflow-hidden rounded-2xl bg-sand px-12 py-4"><IndustryArt slug={ind.slug} className="block h-auto w-full" /></div>}
         lead={ind.intro}
         actions={<><PrimaryLink href="/book-a-demo">Book a demo</PrimaryLink><SecondaryLink href="/solutions">Explore solutions</SecondaryLink></>}
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name={ind.scene} className="h-auto w-full" /></div>}
@@ -36,7 +39,8 @@ export default async function IndustryPage({ params }: Props) {
             <Kicker>The challenge</Kicker>
             <H2 className="mt-4">What makes trust hard in this industry.</H2>
           </Reveal>
-          <div className="mt-12 grid gap-10 border-t border-line pt-10 md:grid-cols-3">
+          <TopicDisclosure items={ind.challenges} className="mt-8 md:hidden" />
+          <div className="mt-12 hidden gap-10 border-t border-line pt-10 md:grid md:grid-cols-3">
             {ind.challenges.map((c, i) => (
               <Reveal key={c.title} delay={i * 70}>
                 <H3>{c.title}</H3>
@@ -72,14 +76,14 @@ export default async function IndustryPage({ params }: Props) {
             <Kicker>At the point of sale</Kicker>
             <H2 className="mt-4">What a buyer experiences.</H2>
           </Reveal>
-          <Reveal className="mt-12" delay={80}><VerificationFlowDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-12" delay={80}><VerificationFlowDiagram /></Reveal>
         </Container>
       </Section>
       <Section tone="paper" border>
         <Container>
           <H2>Other industries</H2>
-          <ul className="mt-8 grid gap-x-8 gap-y-3 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((o) => <li key={o.slug}><Link href={`/industries/${o.slug}`} className="text-[15px] text-navy-900 hover:text-brand-600">{o.name}</Link></li>)}
+          <ul className="mt-8 grid gap-x-8 gap-y-0 border-t border-line pt-4 lg:gap-y-3 lg:pt-6 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((o) => <li key={o.slug}><Link href={`/industries/${o.slug}`} className="flex min-h-11 items-center text-[15px] text-navy-900 hover:text-brand-600 lg:inline lg:min-h-0">{o.name}</Link></li>)}
           </ul>
         </Container>
       </Section>

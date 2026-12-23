@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { IdentityEventsDiagram, OrgHierarchyDiagram, ProductHierarchyDiagram, VerificationFlowDiagram } from "@/components/illustrations/diagrams";
+import { IdentityEventsDiagram, OrgHierarchyDiagram, VerificationFlowDiagram } from "@/components/illustrations/diagrams";
+import { HeroArt, HistoryArt } from "@/components/illustrations/story";
 import { Scene } from "@/components/illustrations/scenes";
 import { Reveal } from "@/components/marketing/reveal";
-import { ArrowLink, Body, CheckList, Container, DemoBand, H2, H3, Kicker, Lead, PageIntro, PrimaryLink, Section, SecondaryLink, SplitRow } from "@/components/site/ui";
+import { ArrowLink, Body, CheckList, Container, DemoBand, H2, Kicker, Lead, NumberedList, PageIntro, PrimaryLink, Section, SecondaryLink, SplitRow } from "@/components/site/ui";
 
 export const metadata: Metadata = {
   title: "Platform",
@@ -27,36 +28,17 @@ export default function PlatformPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Platform" }]}
         kicker="The Suremark platform"
         title="A connected platform for product identity and traceability."
+        short="Issue, control and follow every product identity from one workspace."
+        phoneVisual={<HeroArt />}
         lead="Suremark links every physical unit to a permanent digital identity, controls how those identities are issued, and records what happens to them from the production line to the moment a buyer checks a pack."
         actions={<><PrimaryLink href="/book-a-demo">Book a demo</PrimaryLink><SecondaryLink href="/technology">How it works technically</SecondaryLink></>}
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name="conveyor" className="h-auto w-full" /></div>}
       />
 
-      <Section tone="white">
-        <Container>
-          <Reveal className="max-w-2xl">
-            <Kicker>Product, batch and unit</Kicker>
-            <H2 className="mt-4">The structure behind every identity.</H2>
-            <Lead className="mt-5">A product is what you sell. A batch is one production run of that product. A unit is a single physical item from that batch, with its own identity. Suremark keeps these relationships explicit, so a verification always knows exactly what it is looking at.</Lead>
-          </Reveal>
-          <Reveal className="mt-14" delay={80}><ProductHierarchyDiagram /></Reveal>
-        </Container>
-      </Section>
-
       <Section tone="paper" border>
         <Container>
           <SplitRow kicker="Capabilities" title="Everything a manufacturer needs, in one workspace." aside={<ArrowLink href="/solutions">Explore solutions</ArrowLink>}>
-            <ol className="divide-y divide-line border-y border-line">
-              {CAPABILITIES.map((c, i) => (
-                <li key={c.title} className="grid gap-2 py-6 sm:grid-cols-[3rem_1fr] sm:gap-6">
-                  <span className="font-mono text-[13px] text-navy-400">{String(i + 1).padStart(2, "0")}</span>
-                  <div>
-                    <H3>{c.title}</H3>
-                    <Body className="mt-2">{c.body}</Body>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <NumberedList items={CAPABILITIES} wide />
           </SplitRow>
         </Container>
       </Section>
@@ -66,9 +48,9 @@ export default function PlatformPage() {
           <Reveal className="max-w-2xl">
             <Kicker>Identity and events</Kicker>
             <H2 className="mt-4">One identity, connected to manufacturing, distribution and verification.</H2>
-            <Lead className="mt-5">Each unit identity collects the events that matter over its life. Together they form a record that supports recalls, investigations and audits.</Lead>
+            <Lead className="mt-5 hidden lg:block">Each unit identity collects the events that matter over its life. Together they form a record that supports recalls, investigations and audits.</Lead>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><IdentityEventsDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><IdentityEventsDiagram /></Reveal>
         </Container>
       </Section>
 
@@ -78,7 +60,7 @@ export default function PlatformPage() {
             <Kicker>Verification</Kicker>
             <H2 className="mt-4">From a scan or a typed code to a clear answer.</H2>
           </Reveal>
-          <Reveal className="mt-14" delay={80}><VerificationFlowDiagram /></Reveal>
+          <Reveal className="mt-8 sm:mt-14" delay={80}><VerificationFlowDiagram /></Reveal>
         </Container>
       </Section>
 
@@ -88,7 +70,7 @@ export default function PlatformPage() {
             <Reveal>
               <Kicker>Manufacturer workspace</Kicker>
               <H2 className="mt-4">Your organization, your structure, your rules.</H2>
-              <Lead className="mt-5">Each manufacturer has its own isolated workspace. Administrators define roles, arrange them into a reporting structure and invite employees using their company email.</Lead>
+              <Lead className="mt-5 hidden lg:block">Each manufacturer has its own isolated workspace. Administrators define roles, arrange them into a reporting structure and invite employees using their company email.</Lead>
               <div className="mt-8">
                 <CheckList
                   items={[
@@ -109,7 +91,9 @@ export default function PlatformPage() {
       <Section tone="white" border>
         <Container>
           <SplitRow kicker="Auditability and reporting" title="An answer for every question, months later.">
-            <div className="space-y-6">
+            <div className="max-w-xs lg:hidden"><HistoryArt /></div>
+            <p className="mt-4 text-[16px] leading-6 text-ink-soft lg:hidden">Every action, including refusals, is kept in a history nobody can edit.</p>
+            <div className="hidden space-y-6 lg:block">
               <Body className="text-[1.05rem]">Every action in Suremark, including refused ones, is written to a history that cannot be edited: who did it, when, and to which record. Batch pages show their full activity, and each organization has its own audit log.</Body>
               <Body className="text-[1.05rem]">Dashboards summarize verification activity over time, the results buyers were shown and where checks happen, so operational and compliance teams work from the same facts.</Body>
             </div>

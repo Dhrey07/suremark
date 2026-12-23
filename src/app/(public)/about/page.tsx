@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Scene } from "@/components/illustrations/scenes";
 import { Reveal } from "@/components/marketing/reveal";
-import { Body, CheckList, Container, DemoBand, H2, H3, Kicker, PageIntro, Section, Statement } from "@/components/site/ui";
+import { Body, CheckList, Container, DemoBand, H2, H3, Kicker, PageIntro, Section, Statement, TopicDisclosure } from "@/components/site/ui";
 
 export const metadata: Metadata = { title: "About", description: "Why Suremark exists and how we approach product trust and transparency." };
 
@@ -19,6 +19,7 @@ export default function AboutPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "About" }]}
         kicker="About Suremark"
         title="We help manufacturers make trust part of the product."
+        short="Buyers should know what they are holding. Makers should know where it went."
         lead="Suremark exists because buyers deserve a reliable way to know what they are holding, and manufacturers deserve to know what happens to their products after they leave the factory."
         visual={<div className="overflow-hidden rounded-lg border border-line bg-white"><Scene name="warehouse" className="h-auto w-full" /></div>}
       />
@@ -36,7 +37,8 @@ export default function AboutPage() {
             <Kicker>How we work</Kicker>
             <H2 className="mt-4">Principles we design by.</H2>
           </Reveal>
-          <div className="mt-12 grid gap-x-12 gap-y-10 border-t border-line pt-10 md:grid-cols-2">
+          <TopicDisclosure items={PRINCIPLES} className="mt-8 md:hidden" />
+          <div className="mt-12 hidden gap-x-12 gap-y-10 border-t border-line pt-10 md:grid md:grid-cols-2">
             {PRINCIPLES.map((p, i) => (
               <Reveal key={p.title} delay={(i % 2) * 70}>
                 <H3>{p.title}</H3>

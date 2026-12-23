@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Scene } from "@/components/illustrations/scenes";
+import { IndustryTiles } from "@/components/marketing/mobile-home";
 import { Reveal } from "@/components/marketing/reveal";
 import { Body, Container, DemoBand, H3, PageIntro, Section } from "@/components/site/ui";
 import { INDUSTRIES } from "@/content/site";
@@ -15,11 +16,13 @@ export default function IndustriesPage() {
         crumbs={[{ href: "/", label: "Home" }, { label: "Industries" }]}
         kicker="Industries"
         title="Different products. The same need to prove what is genuine."
+        short="Find yours. See how it applies."
         lead="Every industry faces its own version of the problem: imitation packaging, diversion, expired stock, unreliable connectivity at the point of sale. Suremark adapts to each one with the same identity platform."
       />
       <Section tone="white">
         <Container>
-          <ul className="grid gap-x-10 gap-y-16 md:grid-cols-2">
+          <div className="mx-auto max-w-[48rem] lg:hidden"><IndustryTiles /></div>
+          <ul className="hidden gap-x-10 gap-y-16 lg:grid lg:grid-cols-2">
             {INDUSTRIES.map((ind, i) => (
               <Reveal as="li" key={ind.slug} delay={(i % 2) * 70}>
                 <Link href={`/industries/${ind.slug}`} className="group block">

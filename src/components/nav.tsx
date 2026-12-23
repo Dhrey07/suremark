@@ -361,7 +361,7 @@ export function AppShell({
               <Link href="/verify" target="_blank" className="hidden items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-navy-600 transition hover:bg-navy-50 hover:text-navy-900 md:inline-flex">
                 <Icon name="scan" className="size-4" /> Verify a product
               </Link>
-              <Link href="/#how-it-works" className={cx(iconButton, "hidden sm:flex")} aria-label="How Suremark works" title="How Suremark works">
+              <Link href="/#how-it-works" className={cx(iconButton, "hidden lg:flex")} aria-label="How Suremark works" title="How Suremark works">
                 <Icon name="help" className="size-5" />
               </Link>
               {notifications && (

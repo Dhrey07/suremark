@@ -152,7 +152,7 @@ const SCENES: Record<SceneKey, () => React.ReactNode> = {
 
 export function Scene({ name, className }: { name: SceneKey; className?: string }) {
   return (
-    <svg viewBox="0 0 420 300" className={className} aria-hidden>
+    <svg viewBox="0 0 420 300" className={`${className ?? ""} max-lg:-mb-[14%]`} aria-hidden>
       <Ground />
       {SCENES[name]()}
     </svg>

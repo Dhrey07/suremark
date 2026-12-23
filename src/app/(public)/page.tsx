@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
-import { PlatformArchitectureDiagram, ProductHierarchyDiagram } from "@/components/illustrations/diagrams";
-import { JourneyCarousel, LogisticsJourney } from "@/components/illustrations/logistics-journey";
+import { PlatformArchitectureDiagram } from "@/components/illustrations/diagrams";
+import { LogisticsJourney } from "@/components/illustrations/logistics-journey";
 import { Scene } from "@/components/illustrations/scenes";
+import { HeroArt } from "@/components/illustrations/story";
+import { MobileHome } from "@/components/marketing/mobile-home";
 import { Reveal } from "@/components/marketing/reveal";
 import { ArrowLink, Body, Container, DemoBand, H2, H3, Kicker, Lead, PrimaryLink, SecondaryLink, Section, SplitRow, Statement } from "@/components/site/ui";
 import { INDUSTRIES, SOLUTIONS } from "@/content/site";
@@ -26,36 +28,40 @@ const TRUST: { icon: IconName; title: string; body: string }[] = [
 export default function Home() {
   return (
     <div className="overflow-x-clip">
-      {/* Hero */}
-      <section className="relative bg-paper pt-14 sm:pt-20">
+      {/* Hero. One heading for every screen: phones get a short line and a product scene, wide screens the full statement and journey. */}
+      <section className="relative bg-paper pb-10 pt-8 sm:pt-14 lg:pb-0 lg:pt-20">
         <Container>
-          <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-            <div className="animate-fade-up">
+          <div className="grid gap-x-10 gap-y-6 md:grid-cols-2 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-10">
+            <div className="animate-fade-up md:self-end">
               <Kicker>Product authentication and traceability</Kicker>
-              <h1 className="mt-6 max-w-3xl text-[clamp(2.6rem,6vw,4.6rem)] font-light leading-[1.02] tracking-[-0.04em] text-navy-900">
-                Every product has an identity. Every journey leaves a trace.
+              <h1 className="mt-4 max-w-3xl text-[clamp(2.6rem,6vw,4.6rem)] font-light leading-[1.02] tracking-[-0.04em] text-navy-900 lg:mt-6">
+                Every product has an identity.<span className="hidden lg:inline"> Every journey leaves a trace.</span>
               </h1>
             </div>
             <div className="animate-fade-up [animation-delay:120ms]">
-              <Lead>Suremark gives products unique digital identities and helps businesses authenticate goods, trace movement across the supply chain, and build confidence in every transaction.</Lead>
-              <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+              <p className="text-[1.2rem] tracking-[-0.01em] text-ink-soft lg:hidden">Authenticate. Trace. Trust.</p>
+              <Lead className="hidden lg:block">Suremark gives products unique digital identities and helps businesses authenticate goods, trace movement across the supply chain, and build confidence in every transaction.</Lead>
+              <div className="mt-6 grid gap-3 min-[360px]:grid-cols-[auto_1fr] sm:flex sm:flex-wrap lg:mt-8">
                 <PrimaryLink href="/book-a-demo" className="justify-center">Book a demo</PrimaryLink>
-                <SecondaryLink href="/platform" className="justify-center">Explore our platform</SecondaryLink>
+                <SecondaryLink href="/platform" className="justify-center whitespace-nowrap max-lg:px-3">Explore our platform</SecondaryLink>
               </div>
+            </div>
+            <div className="mx-auto w-full max-w-[27rem] md:col-start-2 md:row-span-2 md:row-start-1 lg:hidden">
+              <HeroArt />
             </div>
           </div>
         </Container>
-        {/* Wide connected journey on large screens; a swipeable stage-by-stage journey below that. */}
+        {/* Wide connected journey on large screens. */}
         <div className="relative mt-6 hidden lg:block">
           <div className="mx-auto max-w-[90rem] px-2">
             <LogisticsJourney className="h-auto w-full" />
           </div>
         </div>
-        <div className="mt-12 pb-12 sm:mt-14 sm:pb-16 lg:hidden">
-          <JourneyCarousel />
-        </div>
       </section>
 
+      <div className="lg:hidden"><MobileHome /></div>
+
+      <div className="hidden lg:block">
       {/* Introduction */}
       <Section tone="white" border>
         <Container>
@@ -123,22 +129,8 @@ export default function Home() {
         </Container>
       </Section>
 
-      {/* Product identity visual */}
-      <Section tone="sand">
-        <Container>
-          <Reveal className="max-w-2xl">
-            <Kicker>Product identity</Kicker>
-            <H2 className="mt-4">Every unit connects to everything behind it.</H2>
-            <Lead className="mt-5">Each unit has its own identity, linked to its carton, batch, product and manufacturer.</Lead>
-          </Reveal>
-          <Reveal className="mt-14" delay={80}>
-            <ProductHierarchyDiagram />
-          </Reveal>
-        </Container>
-      </Section>
-
       {/* Industries */}
-      <Section tone="paper">
+      <Section tone="paper" border>
         <Container>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <Reveal className="max-w-2xl">
@@ -215,6 +207,7 @@ export default function Home() {
       </Section>
 
       <DemoBand />
+      </div>
     </div>
   );
 }

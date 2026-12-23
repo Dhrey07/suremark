@@ -202,6 +202,33 @@
   100% { opacity: 0; }
 }
 
+/* Phone storytelling. The hero scan resolves once into its result and stays there. */
+.story-camera {
+  animation: story-camera 0.5s ease 2.4s both;
+}
+.story-result {
+  animation: fade-in 0.5s ease 2.4s both;
+}
+.story-scanline {
+  animation: story-scanline 1.2s ease-in-out 2 alternate both;
+}
+@keyframes story-camera {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes story-scanline {
+  from { transform: translateY(-30px); }
+  to { transform: translateY(32px); }
+}
+.story-flow {
+  animation: dash 3s linear infinite;
+}
+
+@keyframes menu-drop {
+  from { opacity: 0; transform: translate3d(0, -12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Reveal-on-scroll. The class is added by <Reveal>; content is visible without JS. */
 .reveal {
   opacity: 0;
@@ -309,6 +336,8 @@
   }
   .reveal { opacity: 1; transform: none; }
   .journey-tag { opacity: 1 !important; animation: none !important; }
+  .story-camera { visibility: hidden; animation: none !important; }
+  .story-result, .story-scanline, .story-flow { animation: none !important; }
   .journey-route { stroke-dashoffset: 0 !important; animation: none !important; }
 }
 
